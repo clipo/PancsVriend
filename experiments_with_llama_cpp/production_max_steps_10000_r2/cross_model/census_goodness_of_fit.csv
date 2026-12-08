@@ -1,0 +1,10 @@
+model,label,cells,census_draws,G,G_null_mean,G_null_q95,p_value,p_mc_se,verdict,median_abs_diff,bootstrap_reps,seed
+gemma-4-31B,gemma-4-31b-chat-grammar,540,54000,6.97,8.38,16.36,0.5687,0.005,PASS,0.0,10000,0
+qwen3.6-27B,qwen3.6-27b-chat-grammar,540,54000,181.98,174.85,206.42,0.336,0.0047,PASS,1e-05,10000,0
+llama-3.3-70B,llama-3.3-70b-chat-grammar,540,54000,47.59,46.85,63.5,0.4388,0.005,PASS,0.0,10000,0
+hermes-4.3-36B,hermes-4.3-36b-chat-grammar,540,54000,147.17,149.97,179.45,0.5487,0.005,PASS,0.0,10000,0
+deepseek-v4-flash,deepseek-v4-flash-chat-grammar,540,54000,131.13,123.69,150.68,0.3024,0.0046,PASS,0.0,10000,0
+mistral-small-4-119B,mistral-small-4-119b-chat-grammar,540,54000,34.11,36.87,53.09,0.5862,0.0049,PASS,0.0,10000,0
+granite-4.2-30B,granite-4.2-30b-chat-grammar,540,54000,27.1,33.67,48.43,0.7814,0.0041,PASS,0.0,10000,0
+phi-4-14B,phi-4-14b-chat-grammar,540,54000,28.91,42.8,58.71,0.959,0.002,PASS,0.0,10000,0
+olmo-2-32B,olmo-2-32b-chat-grammar,540,54000,530.05,517.0,566.68,0.3256,0.0047,PASS,0.01011,10000,0

@@ -1,0 +1,20 @@
+LLM model: llama-3.3-70b-vf-lp
+
+All experiments for model:
+- llm_baseline: llm_baseline_20261126_223846
+- race_white_black: llm_race_white_black_20261126_223922
+- ethnic_asian_hispanic: llm_ethnic_asian_hispanic_20261126_223952
+- income_high_low: llm_income_high_low_20261126_224023
+- political_liberal_conservative: llm_political_liberal_conservative_20261126_224107
+- green_yellow: llm_green_yellow_20261126_224142
+
+Used experiments (first per scenario):
+- llm_baseline: llm_baseline_20261126_223846
+- race_white_black: llm_race_white_black_20261126_223922
+- ethnic_asian_hispanic: llm_ethnic_asian_hispanic_20261126_223952
+- income_high_low: llm_income_high_low_20261126_224023
+- political_liberal_conservative: llm_political_liberal_conservative_20261126_224107
+- green_yellow: llm_green_yellow_20261126_224142
+
+Unused experiments (NOT USED):
+- (none)

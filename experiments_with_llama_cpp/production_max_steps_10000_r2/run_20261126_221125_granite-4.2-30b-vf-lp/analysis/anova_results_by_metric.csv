@@ -1,0 +1,8 @@
+metric,n_groups,f_statistic,p_value,significant_p_lt_0_05,status,error
+clusters,6,1121.9124755435398,0.0,True,ok,
+switch_rate,6,0.6174441763651694,0.6865412380297645,False,ok,
+distance,6,2171.687492851213,0.0,True,ok,
+mix_deviation,6,22.58088981818565,1.0479150761963957e-22,True,ok,
+share,6,1281.8818248098019,0.0,True,ok,
+ghetto_rate,6,2373.0166616574834,0.0,True,ok,
+dissimilarity_index,6,120.15988066635396,5.9648314354696655e-127,True,ok,

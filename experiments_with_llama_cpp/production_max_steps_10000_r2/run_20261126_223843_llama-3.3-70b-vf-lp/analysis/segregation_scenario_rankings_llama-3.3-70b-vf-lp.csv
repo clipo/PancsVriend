@@ -1,0 +1,43 @@
+llm_model,metric,scenario,scenario_label,rank,mean_value,std_value,n_runs,significant_vs_next,p_value_vs_next,p_holm_vs_next,d_vs_next,test_vs_next,excess_vs_chance,significant_vs_chance,p_value_vs_chance,p_holm_vs_chance,d_vs_random,above_random,chance_rule
+llama-3.3-70b-vf-lp,dissimilarity_index,llm_baseline,Color (Red/Blue),1,0.342252,0.085527,10000,<,0.0,0.0,0.1901,paired t,0.217307,yes,0.0,0.0,3.348,True,holm_d
+llama-3.3-70b-vf-lp,dissimilarity_index,political_liberal_conservative,Political (Liberal/Conservative),2,0.326272,0.082535,10000,<,0.0,0.0,0.3274,paired t,0.201328,yes,0.0,0.0,3.1987,True,holm_d
+llama-3.3-70b-vf-lp,dissimilarity_index,income_high_low,Economic (High/Low Income),3,0.299756,0.079429,10000,<,0.0,0.0,1.8837,paired t,0.174812,yes,0.0,0.0,2.8701,True,holm_d
+llama-3.3-70b-vf-lp,dissimilarity_index,green_yellow,Color (Green/Yellow),4,0.175723,0.048601,10000,<,0.0,0.0,0.8707,paired t,0.050778,yes,0.0,0.0,1.2186,True,holm_d
+llama-3.3-70b-vf-lp,dissimilarity_index,race_white_black,Racial (White/Black),5,0.138102,0.037042,10000,≈,0.0,0.0,0.1308,paired t,0.013157,yes,0.0,0.0,0.3734,True,holm_d
+llama-3.3-70b-vf-lp,dissimilarity_index,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),6,0.133337,0.035826,10000,,,,,,0.008392,yes,0.0,0.0,0.2426,True,holm_d
+llama-3.3-70b-vf-lp,clusters,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),1,89.254,9.103031,10000,<,0.0,0.0,0.4666,paired t,6.8213,yes,0.0,0.0,0.7771,True,holm_d
+llama-3.3-70b-vf-lp,clusters,race_white_black,Racial (White/Black),2,84.9799,9.217939,10000,<,0.0,0.0,1.8829,paired t,11.0954,yes,0.0,0.0,1.2555,True,holm_d
+llama-3.3-70b-vf-lp,clusters,green_yellow,Color (Green/Yellow),3,66.4513,10.425627,10000,<,0.0,0.0,4.3094,paired t,29.624,yes,0.0,0.0,3.1233,True,holm_d
+llama-3.3-70b-vf-lp,clusters,income_high_low,Economic (High/Low Income),4,29.5113,6.185604,10000,<,0.0,0.0,1.7599,paired t,66.564,yes,0.0,0.0,8.9964,True,holm_d
+llama-3.3-70b-vf-lp,clusters,political_liberal_conservative,Political (Liberal/Conservative),5,19.9172,4.601593,10000,<,0.0,0.0,0.7562,paired t,76.1581,yes,0.0,0.0,11.2045,True,holm_d
+llama-3.3-70b-vf-lp,clusters,llm_baseline,Color (Red/Blue),6,16.685,3.920116,10000,,,,,,79.3903,yes,0.0,0.0,12.0653,True,holm_d
+llama-3.3-70b-vf-lp,switch_rate,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),1,0.501929,0.020295,10000,≈,0.0,0.0,0.0187,paired t,-0.000244,no,7.3e-05,0.000146,-0.0121,False,holm_d
+llama-3.3-70b-vf-lp,switch_rate,race_white_black,Racial (White/Black),2,0.501547,0.020596,10000,<,0.0,0.0,0.7243,paired t,0.000138,no,0.073064,0.073064,0.0068,False,holm_d
+llama-3.3-70b-vf-lp,switch_rate,green_yellow,Color (Green/Yellow),3,0.484816,0.02536,10000,<,0.0,0.0,3.6278,paired t,0.01687,yes,0.0,0.0,0.7392,True,holm_d
+llama-3.3-70b-vf-lp,switch_rate,income_high_low,Economic (High/Low Income),4,0.363846,0.039757,10000,<,0.0,0.0,1.0252,paired t,0.137839,yes,0.0,0.0,4.3818,True,holm_d
+llama-3.3-70b-vf-lp,switch_rate,political_liberal_conservative,Political (Liberal/Conservative),5,0.323544,0.038865,10000,<,0.0,0.0,0.4979,paired t,0.178142,yes,0.0,0.0,5.766,True,holm_d
+llama-3.3-70b-vf-lp,switch_rate,llm_baseline,Color (Red/Blue),6,0.304316,0.038363,10000,,,,,,0.19737,yes,0.0,0.0,6.4543,True,holm_d
+llama-3.3-70b-vf-lp,distance,llm_baseline,Color (Red/Blue),1,2.048033,0.221092,10000,<,0.0,0.0,0.4022,paired t,0.896859,yes,0.0,0.0,5.6952,True,holm_d
+llama-3.3-70b-vf-lp,distance,political_liberal_conservative,Political (Liberal/Conservative),2,1.962437,0.204231,10000,<,0.0,0.0,0.8063,paired t,0.811263,yes,0.0,0.0,5.5701,True,holm_d
+llama-3.3-70b-vf-lp,distance,income_high_low,Economic (High/Low Income),3,1.805493,0.184548,10000,<,0.0,0.0,3.4458,paired t,0.65432,yes,0.0,0.0,4.9623,True,holm_d
+llama-3.3-70b-vf-lp,distance,green_yellow,Color (Green/Yellow),4,1.322876,0.071936,10000,<,0.0,0.0,2.1257,paired t,0.171703,yes,0.0,0.0,3.1639,True,holm_d
+llama-3.3-70b-vf-lp,distance,race_white_black,Racial (White/Black),5,1.20083,0.037656,10000,<,0.0,0.0,0.5181,paired t,0.049656,yes,0.0,0.0,1.5203,True,holm_d
+llama-3.3-70b-vf-lp,distance,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),6,1.182182,0.034248,10000,,,,,,0.031008,yes,0.0,0.0,1.0091,True,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,llm_baseline,Color (Red/Blue),1,0.31754,0.022346,10000,<,0.0,0.0,0.5222,paired t,0.149641,yes,0.0,0.0,8.6408,True,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,political_liberal_conservative,Political (Liberal/Conservative),2,0.305707,0.022969,10000,<,0.0,0.0,0.9646,paired t,0.137809,yes,0.0,0.0,7.7767,True,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,income_high_low,Economic (High/Low Income),3,0.282776,0.024547,10000,<,0.0,0.0,4.4223,paired t,0.114878,yes,0.0,0.0,6.1272,True,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,green_yellow,Color (Green/Yellow),4,0.189466,0.016966,10000,<,0.0,0.0,1.4669,paired t,0.021568,yes,0.0,0.0,1.5479,True,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),5,0.168605,0.010799,10000,≈,0.648325,0.648325,0.0014,paired t,0.000707,no,0.0,0.0,0.0678,False,holm_d
+llama-3.3-70b-vf-lp,mix_deviation,race_white_black,Racial (White/Black),6,0.16859,0.01122,10000,,,,,,0.000691,no,0.0,0.0,0.065,False,holm_d
+llama-3.3-70b-vf-lp,share,llm_baseline,Color (Red/Blue),1,0.796056,0.025527,10000,<,0.0,0.0,0.5852,paired t,0.297666,yes,0.0,0.0,13.896,True,holm_d
+llama-3.3-70b-vf-lp,share,political_liberal_conservative,Political (Liberal/Conservative),2,0.780803,0.026596,10000,<,0.0,0.0,1.3658,paired t,0.282413,yes,0.0,0.0,12.8009,True,holm_d
+llama-3.3-70b-vf-lp,share,income_high_low,Economic (High/Low Income),3,0.741715,0.030506,10000,<,0.0,0.0,5.8968,paired t,0.243325,yes,0.0,0.0,9.9472,True,holm_d
+llama-3.3-70b-vf-lp,share,green_yellow,Color (Green/Yellow),4,0.575072,0.025819,10000,<,0.0,0.0,2.5265,paired t,0.076682,yes,0.0,0.0,3.5509,True,holm_d
+llama-3.3-70b-vf-lp,share,race_white_black,Racial (White/Black),5,0.518683,0.018157,10000,<,0.0,0.0,0.3886,paired t,0.020292,yes,0.0,0.0,1.1757,True,holm_d
+llama-3.3-70b-vf-lp,share,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),6,0.511701,0.017769,10000,,,,,,0.01331,yes,0.0,0.0,0.7804,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,llm_baseline,Color (Red/Blue),1,138.6879,20.062371,10000,<,0.0,0.0,0.5103,paired t,129.5457,yes,0.0,0.0,8.9557,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,political_liberal_conservative,Political (Liberal/Conservative),2,128.4089,20.221869,10000,<,0.0,0.0,1.0873,paired t,119.2667,yes,0.0,0.0,8.1826,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,income_high_low,Economic (High/Low Income),3,106.3311,20.38993,10000,<,0.0,0.0,4.2634,paired t,97.1889,yes,0.0,0.0,6.6149,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,green_yellow,Color (Green/Yellow),4,36.3197,11.117178,10000,<,0.0,0.0,2.1562,paired t,27.1775,yes,0.0,0.0,3.2533,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,race_white_black,Racial (White/Black),5,17.1114,5.92747,10000,<,0.0,0.0,0.5336,paired t,7.9692,yes,0.0,0.0,1.5764,True,holm_d
+llama-3.3-70b-vf-lp,ghetto_rate,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),6,14.0982,5.351506,10000,,,,,,4.956,yes,0.0,0.0,1.0493,True,holm_d

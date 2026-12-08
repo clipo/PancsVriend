@@ -1,0 +1,84 @@
+# Derived 2026-11-23 from configs/vf_run_deepseek_lp.yaml (production profile) for the max_steps=10000 rerun.
+# Only changes: run_root -> experiments_with_llama_cpp/production_max_steps_10000; contexts_args.max_steps 1000 -> 10000.
+# 2026-11-23 restart (r2): run_root -> production_max_steps_10000_r2; code with the
+# five memory/speed changes (worker-staged metrics, one-run packer, running empty-cell
+# list, Parquet tables, column-only analysis reads). Settings otherwise unchanged.
+# 2026-11-24 (user decision "fast path + exact"):
+#  - simulation: the array fast path (vf_fastpath.py, VF_FAST_PATH=1, set by the queue
+#    launcher); each experiment's config.json records simulation_path.
+#  - analysis reads the exact stored float64 values from Parquet. Until now some
+#    analysis readers parsed csv.gz with pandas' default parser (up to an ulp off),
+#    so last digits of those outputs can differ from earlier CSV-based outputs.
+#    config.json records metrics_float_reads: exact.
+run_root: experiments_with_llama_cpp/production_max_steps_10000_r2
+run_id: null
+llm_model: deepseek-v4-flash-vf-lp
+manifest_file: null
+skip_vf_build: true
+skip_contexts: false
+skip_analysis: false
+continue_on_error: false
+dry_run: false
+vf_build_args:
+  config: configs/value_function_scenarios_deepseek.yaml
+  plot: true
+contexts_args:
+  scenarios:
+  - baseline
+  - race_white_black
+  - ethnic_asian_hispanic
+  - income_high_low
+  - political_liberal_conservative
+  - green_yellow
+  runs: 10000
+  max_steps: 10000
+  grid_size: 20
+  num_type_a: 160
+  num_type_b: 160
+  value_function: value_functions/results/llm_logprob/tables/vf_deepseek-v4-flash-chat-grammar-lp__{scenario}__R3_dual_count.json
+  temperature: 0.3
+  scenario_file: scenarios_a2.py
+  llm_model: deepseek-v4-flash-vf-lp
+  processes: 15
+  no_parallel: false
+  new: true
+analysis_args: {}
+profiles:
+  smoke_test:
+    skip_rank_stability: true
+    contexts_args:
+      scenarios:
+      - baseline
+      runs: 2
+      max_steps: 2
+      grid_size: 20
+      num_type_a: 160
+      num_type_b: 160
+      value_function: value_functions/results/llm_logprob/tables/vf_deepseek-v4-flash-chat-grammar-lp__{scenario}__R3_dual_count.json
+      temperature: 0.3
+      scenario_file: scenarios_a2.py
+      llm_model: deepseek-v4-flash-vf-lp
+      processes: 2
+      no_parallel: false
+      new: true
+  production:
+    contexts_args:
+      scenarios:
+      - baseline
+      - race_white_black
+      - ethnic_asian_hispanic
+      - income_high_low
+      - political_liberal_conservative
+      - green_yellow
+      runs: 10000
+      max_steps: 10000
+      grid_size: 20
+      num_type_a: 160
+      num_type_b: 160
+      value_function: value_functions/results/llm_logprob/tables/vf_deepseek-v4-flash-chat-grammar-lp__{scenario}__R3_dual_count.json
+      temperature: 0.3
+      scenario_file: scenarios_a2.py
+      llm_model: deepseek-v4-flash-vf-lp
+      processes: 15
+      no_parallel: false
+      new: true

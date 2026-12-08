@@ -1,0 +1,10 @@
+model,run_dir,rows,run_summary_mtime,family
+gemma-4-31b,run_20261126_215839_gemma-4-31b-vf-lp,60000,2026-11-26 22:03,lp
+qwen3.6-27b,run_20261126_223139_qwen3.6-27b-vf-lp,60000,2026-11-26 22:36,lp
+llama-3.3-70b,run_20261126_223843_llama-3.3-70b-vf-lp,60000,2026-11-26 22:42,lp
+hermes-4.3-36b,run_20261126_221612_hermes-4.3-36b-vf-lp,60000,2026-11-26 22:21,lp
+deepseek-v4-flash,run_20261126_222335_deepseek-v4-flash-vf-lp,60000,2026-11-26 22:29,lp
+mistral-small-4-119b,run_20261126_224425_mistral-small-4-119b-vf-lp,60000,2026-11-26 22:47,lp
+granite-4.2-30b,run_20261126_221125_granite-4.2-30b-vf-lp,60000,2026-11-26 22:14,lp
+phi-4-14b,run_20261126_220642_phi-4-14b-vf-lp,60000,2026-11-26 22:10,lp
+olmo-2-32b,run_20261126_224908_olmo-2-32b-vf-lp,60000,2026-11-27 08:23,lp
