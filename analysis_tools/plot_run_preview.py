@@ -34,7 +34,6 @@ sys.path.insert(0, REPO_ROOT)
 from Metrics import calculate_all_metrics  # noqa: E402
 from run_files import list_run_ids, load_step_frames, load_step_log  # noqa: E402
 from analysis_tools.experiment_list_for_analysis import SCENARIO_COLORS  # noqa: E402
-from analysis_tools.plot_style import overlay_run_points  # noqa: E402
 
 METRIC_KEYS = ["clusters", "switch_rate", "distance", "mix_deviation", "share", "ghetto_rate"]
 GRID_CMAP = ListedColormap(["#f2f2f2", "#d62728", "#1f77b4"])  # empty, type 0, type 1
@@ -181,7 +180,6 @@ def plot_final_boxplots(series_by_scenario, run_counts, out_path):
             wl.set_color("#777777"); wl.set_linewidth(1.0)
         for cap in bp["caps"]:
             cap.set_color("#777777"); cap.set_linewidth(1.0)
-        overlay_run_points(ax, plot_data, positions)
         ax.set_xticks(positions)
         ax.set_xticklabels([f"{s}\n(n={run_counts[s]})" for s in scenarios],
                            fontsize=8, rotation=20, ha="right")

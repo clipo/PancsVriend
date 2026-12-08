@@ -9,9 +9,9 @@ from experiment_list_for_analysis import (
 )
 from analysis_tools.output_paths import get_reports_dir
 try:  # works whether the repo root or analysis_tools/ is the one on sys.path
-    from analysis_tools.plot_style import overlay_run_points, mark_chance_on_axis
+    from analysis_tools.plot_style import paper_violin_box, chance_line, chance_levels
 except ImportError:
-    from plot_style import overlay_run_points, mark_chance_on_axis
+    from plot_style import paper_violin_box, chance_line, chance_levels
 
 # Publication-ready style
 sns.set_theme(style="whitegrid", context="paper", font_scale=1.2)
@@ -42,41 +42,7 @@ from analysis_tools.anova_by_metric import load_final_metrics  # noqa: E402
 combined_df = load_final_metrics(OUT_DIR)
 
 
-def _chance_levels():
-    """{metric: random-allocation mean} for this run's board, from the same
-    null the rank-stability stage uses (vf_rank_stability.metric_null,
-    cached per board); {} if the board cannot be determined."""
-    import json
-    from pathlib import Path
-    from experiment_list_for_analysis import SCENARIOS
-    board = None
-    for folder in SCENARIOS.values():
-        cfg_path = Path('experiments') / folder / 'config.json'
-        if cfg_path.exists():
-            cfg = json.loads(cfg_path.read_text())
-            if all(k in cfg for k in ('grid_size', 'num_type_a', 'num_type_b')):
-                board = {k: cfg[k] for k in ('grid_size', 'num_type_a', 'num_type_b')}
-                break
-    if board is None:
-        return {}
-    try:
-        try:
-            from value_functions.comparison.vf_rank_stability import metric_null
-        except ImportError:
-            from vf_rank_stability import metric_null
-        from DissimilarityIndex import random_baseline
-        levels = {m: v['mean'] for m, v in metric_null(board)['metrics'].items()}
-        # DI's published chance level is random_baseline's (the canonical DI
-        # null, the number rank_status.json carries); keep the marker identical.
-        levels['dissimilarity_index'] = float(random_baseline(
-            int(board['grid_size']), int(board['num_type_a']), int(board['num_type_b']))['mean'])
-        return levels
-    except Exception as exc:                       # never let the marker sink the figure
-        print(f"[segregation_metrics_comparison] no chance levels: {exc}")
-        return {}
-
-
-CHANCE = _chance_levels()
+CHANCE = chance_levels()
 
 # Scenario labels imported from shared module
 
@@ -127,39 +93,10 @@ for idx, metric in enumerate(metrics):
 
     positions = np.arange(len(plot_labels))
 
-    # Violin plot
-    parts = ax.violinplot(plot_data, positions=positions,
-                          showmeans=False, showmedians=False, showextrema=False)
-    for i, pc in enumerate(parts['bodies']):
-        col = SCENARIO_COLORS.get(plot_keys[i], '#999999')
-        pc.set_facecolor(col)
-        pc.set_edgecolor(col)
-        pc.set_alpha(0.35)
-        pc.set_linewidth(1.0)
-
-    # Box plot overlay
-    bp = ax.boxplot(plot_data, positions=positions,
-                    widths=0.18, patch_artist=True, showfliers=False)
-    for i, patch in enumerate(bp['boxes']):
-        col = SCENARIO_COLORS.get(plot_keys[i], '#999999')
-        patch.set_facecolor(col)
-        patch.set_edgecolor(col)
-        patch.set_alpha(0.65)
-        patch.set_linewidth(1.0)
-    for i, med in enumerate(bp['medians']):
-        med.set_color('black')
-        med.set_linewidth(1.2)
-        med.set_zorder(4)  # above the run points so the median stays readable
-    for wl in bp['whiskers']:
-        wl.set_color('#777777')
-        wl.set_linewidth(1.0)
-    for cap in bp['caps']:
-        cap.set_color('#777777')
-        cap.set_linewidth(1.0)
-
-    # Individual runs (outliers only past 200 runs) on top of the box
-    overlay_run_points(ax, plot_data, positions)
-    mark_chance_on_axis(ax, CHANCE.get(metric))
+    # The paper figure's style: violin + white box, dotted random-placement line
+    paper_violin_box(ax, plot_data, positions,
+                     [SCENARIO_COLORS.get(k, '#999999') for k in plot_keys])
+    chance_line(ax, CHANCE.get(metric))
 
     # Axes formatting
     ax.set_xticks(positions)
@@ -204,37 +141,10 @@ for scenario in SCENARIO_ORDER:
     di_keys.append(scenario)
 
 di_positions = np.arange(len(di_labels))
-di_parts = ax_di.violinplot(di_plot_data, positions=di_positions,
-                            showmeans=False, showmedians=False, showextrema=False)
-for i, pc in enumerate(di_parts['bodies']):
-    col = SCENARIO_COLORS.get(di_keys[i], '#999999')
-    pc.set_facecolor(col)
-    pc.set_edgecolor(col)
-    pc.set_alpha(0.35)
-    pc.set_linewidth(1.0)
-
-di_bp = ax_di.boxplot(di_plot_data, positions=di_positions,
-                      widths=0.18, patch_artist=True, showfliers=False)
-for i, patch in enumerate(di_bp['boxes']):
-    col = SCENARIO_COLORS.get(di_keys[i], '#999999')
-    patch.set_facecolor(col)
-    patch.set_edgecolor(col)
-    patch.set_alpha(0.65)
-    patch.set_linewidth(1.0)
-for med in di_bp['medians']:
-    med.set_color('black')
-    med.set_linewidth(1.2)
-    med.set_zorder(4)  # above the run points so the median stays readable
-for wl in di_bp['whiskers']:
-    wl.set_color('#777777')
-    wl.set_linewidth(1.0)
-for cap in di_bp['caps']:
-    cap.set_color('#777777')
-    cap.set_linewidth(1.0)
-
-# Individual runs (outliers only past 200 runs) on top of the box
-overlay_run_points(ax_di, di_plot_data, di_positions)
-mark_chance_on_axis(ax_di, CHANCE.get('dissimilarity_index'))
+paper_violin_box(ax_di, di_plot_data, di_positions,
+                 [SCENARIO_COLORS.get(k, '#999999') for k in di_keys])
+chance_line(ax_di, CHANCE.get('dissimilarity_index'), label='Random baseline')
+ax_di.legend(loc='upper left', fontsize=10, frameon=False)
 
 ax_di.set_xticks(di_positions)
 ax_di.set_xticklabels(di_labels, rotation=30, ha='right')

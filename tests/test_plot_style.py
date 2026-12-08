@@ -1,5 +1,6 @@
-"""plot_style helpers: outlier-only overlays past 200 runs, the y-axis chance
-marker, and the presence of every helper the analysis scripts import."""
+"""plot_style helpers: the paper-style violin + box and chance line, the
+y-axis chance marker (cross-model charts), and the presence of every helper
+the analysis scripts import."""
 
 import sys
 from pathlib import Path
@@ -15,8 +16,9 @@ import plot_style  # noqa: E402
 
 
 def test_every_helper_the_scripts_import_exists():
-    for name in ("overlay_run_points", "violin_box_points", "step_stats_forward_filled",
-                 "steps_to_fraction_of_final", "mark_chance_on_axis", "tukey_outliers"):
+    for name in ("paper_violin_box", "chance_line", "chance_di", "chance_levels",
+                 "step_stats_forward_filled", "steps_to_fraction_of_final",
+                 "mark_chance_on_axis", "tukey_outliers", "read_di_by_scenario"):
         assert callable(getattr(plot_style, name)), name
 
 
@@ -29,25 +31,6 @@ def test_tukey_outliers_are_the_box_plot_fliers():
     assert set(out) == set(vals[(vals < q1 - span) | (vals > q3 + span)])
     assert 8.0 in out and -7.5 in out
     assert len(plot_style.tukey_outliers([1.0, 2.0])) == 0     # too few to define a box
-
-
-@pytest.mark.parametrize("n,expect_all", [(150, True), (201, False), (10000, False)])
-def test_overlay_draws_every_point_only_below_the_limit(n, expect_all):
-    rng = np.random.default_rng(1)
-    vals = rng.normal(0, 1, n)
-    fig, ax = plt.subplots()
-    plot_style.overlay_run_points(ax, [vals], [0])
-    drawn = sum(len(c.get_offsets()) for c in ax.collections)
-    assert drawn == (n if expect_all else 0)
-    plt.close(fig)
-
-
-def test_overlay_can_be_forced_to_draw_everything():
-    fig, ax = plt.subplots()
-    vals = np.linspace(0, 1, 5000)
-    plot_style.overlay_run_points(ax, [vals], [0], max_points=None)
-    assert sum(len(c.get_offsets()) for c in ax.collections) == 5000
-    plt.close(fig)
 
 
 def test_chance_marker_labels_the_axis_unless_a_major_tick_is_there():
@@ -70,3 +53,42 @@ def test_chance_marker_labels_the_axis_unless_a_major_tick_is_there():
     plot_style.mark_chance_on_axis(ax3, None)                   # no chance level known
     assert len(ax3.lines) == 0
     plt.close("all")
+
+
+def test_paper_style_helpers_match_the_paper_figure():
+    """paper_violin_box: white boxes with black edges; chance_line: one dotted
+    black horizontal line at the value (generate_segregation_by_context_all_models.py)."""
+    fig, ax = plt.subplots()
+    rng = np.random.default_rng(2)
+    parts, bp = plot_style.paper_violin_box(ax, [rng.normal(0.5, 0.1, 300)] * 2, [1, 2],
+                                        ["#1f77b4", "#d62728"])
+    assert all(b.get_facecolor()[:3] == (1.0, 1.0, 1.0) for b in bp["boxes"])
+    assert set(ax.collections) == set(parts["bodies"])        # violins only, no run points
+    n_lines = len(ax.lines)                                   # the box plot's own lines
+    plot_style.chance_line(ax, None)                            # unknown level: nothing drawn
+    assert len(ax.lines) == n_lines
+    plot_style.chance_line(ax, 0.125, label="Random baseline")
+    line = ax.lines[-1]
+    assert list(line.get_ydata()) == [0.125, 0.125] and line.get_color() == "black"
+    assert line.get_linestyle() != "-"                          # dotted, not solid
+    plt.close(fig)
+
+
+def test_chance_line_is_dotted_for_violins_and_heavier_dashed_for_line_plots():
+    fig, ax = plt.subplots()
+    plot_style.chance_line(ax, 0.125)
+    plot_style.chance_line(ax, 0.125, dashed=True)
+    dotted, dashed = ax.lines[-2], ax.lines[-1]
+    assert dashed.get_linewidth() > dotted.get_linewidth()
+    assert dashed.get_zorder() > dotted.get_zorder()          # drawn over the CI bands
+    plt.close(fig)
+
+
+def test_chance_line_stays_inside_the_axes():
+    """axhline does not autoscale: data well above chance must not hide the line."""
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0.4, 0.9])
+    plot_style.chance_line(ax, 0.125)
+    lo, hi = ax.get_ylim()
+    assert lo < 0.125 < hi
+    plt.close(fig)

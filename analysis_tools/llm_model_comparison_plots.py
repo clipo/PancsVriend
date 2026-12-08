@@ -26,10 +26,6 @@ from experiment_list_for_analysis import (
     SCENARIOS_TO_PLOT,
     LLM_MODELS_TO_PLOT,
 )
-try:  # works whether the repo root or analysis_tools/ is the one on sys.path
-    from analysis_tools.plot_style import overlay_run_points
-except ImportError:
-    from plot_style import overlay_run_points
 
 sns.set_theme(style="whitegrid", context="paper", font_scale=1.15)
 plt.rcParams.update({
@@ -396,7 +392,7 @@ def _plot_metrics_comparison(
         for med in bp["medians"]:
             med.set_color("black")
             med.set_linewidth(1.2)
-            med.set_zorder(4)  # above the run points so the median stays readable
+            med.set_zorder(4)
         for wl in bp["whiskers"]:
             wl.set_color("#777777")
             wl.set_linewidth(1.0)
@@ -405,7 +401,6 @@ def _plot_metrics_comparison(
             cap.set_linewidth(1.0)
 
         # Individual runs on top of the box
-        overlay_run_points(ax, plot_data, positions)
 
         ax.set_xticks(positions)
         row_index = idx // n_cols

@@ -121,6 +121,16 @@ placement; standalone, the plots stay next to the tables).
 
 > Note: The rate-of-change scripts are currently commented out in the orchestrator for runtime reduction. Uncomment if needed.
 
+**Plot style (2026-12-08).** The figures follow the paper figure
+(`paper/generate_segregation_by_context_all_models.py`): its context colours
+and order (`experiment_list_for_analysis.SCENARIO_COLORS` / `SCENARIO_ORDER`),
+violins with white boxes and no individual-run points
+(`plot_style.paper_violin_box`), and the random-placement level as a line
+(`plot_style.chance_line`: thin dotted on violins, a dark-grey dashed line on
+convergence curves, whose x-axis starts at step 0). The convergence-speed bars
+(steps to 90% of each run's final value) are labelled diagnostics: they are not
+the paper's convergence measure.
+
 Two pipeline stages that run AFTER this script also write into the run
 folder: rank stability (`analysis/rank_stability/`, `vf_rank_stability.py
 --exact`: is the DI ordering of the scenarios SETTLED?) and the cross-model

@@ -133,31 +133,35 @@ SCENARIO_LABELS = {
     'AB': 'AB',
     'gender_man_woman': 'Gender (Man/Woman)',
 }
+# The paper figure's context order (generate_segregation_by_context_all_models.py,
+# user decision 2026-12-08), then the scenarios the paper does not use.
 SCENARIO_ORDER = [
+    'llm_baseline',  # color red/blue
     'green_yellow',
     'income_high_low',
-    'llm_baseline',# color red/blue
+    'political_liberal_conservative',
+    'race_white_black',
     'ethnic_asian_hispanic',
     'mech_baseline',
-    'race_white_black',
-    'political_liberal_conservative',
     '01',
     'AB',
     # 'economic_high_working',
     'gender_man_woman',
 ]
-# Consistent colors for scenarios (hex codes)
+# Consistent colors for scenarios (hex codes). The six paper contexts take the
+# paper figure's palette (user decision 2026-12-08) so a context has one colour
+# in every plot, analysis and paper alike.
 SCENARIO_COLORS = {
-    'mech_baseline': '#34495E',       # Dark slate - contrasts with LLM baseline
-    'llm_baseline': '#E74C3C',        # Light gray - neutral baseline
-    'green_yellow': '#27AE60',        # Emerald green - vibrant, nature-inspired
-    'political_liberal_conservative': '#E67E22', # Warm orange - distinctive, accessible
-    'race_white_black': '#95A5A6',    # Vivid red - high contrast, attention-grabbing
-    'ethnic_asian_hispanic': '#9B59B6', # Purple - distinct from red/blue politics
-    # 'economic_high_working': "#445ED1", # Bright blue - professional, clear
-    'income_high_low': '#3498DB', # Bright blue - professional, clear
-    '01': "#4D4D4D",                  # Turquoise - fresh, modern
-    'AB': '#F1C40F',                  # Yellow - energetic, stands out
-    'gender_man_woman': '#FF69B4',          # Hot pink - vibrant, easily distinguishable
+    'mech_baseline': '#34495E',       # dark slate
+    'llm_baseline': '#7f7f7f',        # grey (Color R/B, the control)
+    'green_yellow': '#2ca02c',        # green
+    'political_liberal_conservative': '#9467bd',  # purple
+    'race_white_black': '#d62728',    # red
+    'ethnic_asian_hispanic': '#ff7f0e',  # orange
+    # 'economic_high_working': "#445ED1",
+    'income_high_low': '#1f77b4',     # blue
+    '01': "#4D4D4D",
+    'AB': '#F1C40F',
+    'gender_man_woman': '#FF69B4',    # hot pink
 }
 

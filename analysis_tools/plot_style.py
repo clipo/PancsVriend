@@ -5,25 +5,13 @@ not reimplemented (and drifted) in every plotting script. Import it either way,
 since these scripts run both as `analysis_tools.<mod>` from the orchestrator and
 directly with analysis_tools/ on sys.path:
 
-    from analysis_tools.plot_style import overlay_run_points   # repo root on path
-    from plot_style import overlay_run_points                  # analysis_tools/ on path
+    from analysis_tools.plot_style import paper_violin_box   # repo root on path
+    from plot_style import paper_violin_box                  # analysis_tools/ on path
 """
 import numpy as np
 
-# Half-width of the horizontal spread. 0.055 keeps points inside the 0.18-wide
-# boxes used throughout the house violin+box style.
-POINT_JITTER = 0.055
-# Fixed seed: these are research figures, so re-running the script must
-# reproduce the identical image rather than reshuffling the points.
-POINT_SEED = 0
-
-
-# Above this many observations per box no individual points are drawn. With
-# 10,000 runs per scenario (the production campaigns) every point was a solid
-# black bar that hid the violin and the box, and even the ~1% Tukey outliers
-# (33-268 per scenario) were judged clutter (2026-09-05): the violin's tail
-# and the whiskers already show the spread. Small experiments keep every run.
-POINT_LIMIT = 200
+# No individual-run points are drawn on any distribution plot (user decision
+# 2026-12-08: match the paper figure, which shows violin + box only).
 
 
 def tukey_outliers(vals, k=1.5):
@@ -36,51 +24,12 @@ def tukey_outliers(vals, k=1.5):
     return vals[(vals < q1 - span) | (vals > q3 + span)]
 
 
-def overlay_run_points(ax, plot_data, positions, jitter=POINT_JITTER,
-                       seed=POINT_SEED, size=18, color="#222222",
-                       max_points=POINT_LIMIT):
-    """Scatter each individual observation on top of its box — unless a box
-    holds more than `max_points` observations, in which case nothing is drawn
-    for it.
-
-    The box only shows quartiles; with n as small as 5 the raw values are what
-    tell you whether a wide box is a genuine spread or two tight clusters. Dark
-    neutral points with a white ring stay legible against any scenario/model
-    fill colour and keep overlapping observations individually countable.
-    Past `max_points` (2026-09-05) the points would only paint a bar over the
-    distribution, so the box gets none.
-
-    Args:
-        ax: target axes (already carrying the violin/box artists).
-        plot_data: sequence of 1-D value arrays, one per box.
-        positions: x positions of the boxes, same order and length as plot_data.
-        jitter: half-width of the horizontal spread, in x-axis data units.
-        seed: RNG seed for the jitter; fixed so figures are reproducible.
-        size: marker area passed to scatter.
-        color: marker face colour.
-        max_points: per-box observation count above which no points are
-            drawn; None draws every point regardless.
-    """
-    rng = np.random.default_rng(seed)
-    for pos, vals in zip(positions, plot_data):
-        vals = np.asarray(vals, dtype=float)
-        vals = vals[~np.isnan(vals)]
-        if not len(vals) or (max_points is not None and len(vals) > max_points):
-            continue
-        # A lone observation sits dead centre; jitter would misleadingly
-        # suggest it carries an x value.
-        x = (np.full(len(vals), float(pos)) if len(vals) == 1
-             else pos + rng.uniform(-jitter, jitter, size=len(vals)))
-        ax.scatter(x, vals, s=size, color=color, alpha=0.85,
-                   edgecolors="white", linewidths=0.6, zorder=3)
-
-
 def mark_chance_on_axis(ax, value, label="chance", color="#444444", fontsize=7.5):
     """A minimal marker of the random-allocation level on the y-axis: a small
     triangle on the left spine at `value` and a minor tick labelled `label`
-    outside the axis. No line across the data (reference lines on result
-    plots were rejected); the reader can see at a glance where the
-    distributions sit relative to "no segregation". The tick label is
+    outside the axis. Kept for the cross-model level charts; the per-model
+    plots draw chance_line instead, as the paper figure does (2026-12-08).
+    The tick label is
     dropped when a major tick label already sits at (nearly) that value —
     share's chance level is exactly 0.5 — so the two never overprint.
     """
@@ -99,52 +48,97 @@ def mark_chance_on_axis(ax, value, label="chance", color="#444444", fontsize=7.5
     ax.tick_params(axis="y", which="minor", length=0, pad=9)
 
 
-def violin_box_points(ax, plot_data, positions, colors, jitter=POINT_JITTER,
-                      seed=POINT_SEED, point_size=18):
-    """The house distribution figure: violin + narrow box + every run as a point.
-
-    Extracted from segregation_metrics_comparison (2026-08-28) so the per-metric
-    panels can show the SAME data in the SAME way instead of a bare seaborn
-    boxplot. That was the whole point of this module — one implementation, no
-    drift — and two scripts drawing the same distribution differently had made
-    the panels and the comparison figure look like different analyses.
-
-    Args:
-        ax: target axes.
-        plot_data: sequence of 1-D value arrays, one per position.
-        positions: x positions, same order and length as plot_data.
-        colors: per-position face colour, same order and length.
-        jitter/seed/point_size: forwarded to overlay_run_points.
-    """
-    parts = ax.violinplot(plot_data, positions=positions,
-                          showmeans=False, showmedians=False, showextrema=False)
-    for pc, col in zip(parts['bodies'], colors):
-        pc.set_facecolor(col)
-        pc.set_edgecolor(col)
-        pc.set_alpha(0.35)
-        pc.set_linewidth(1.0)
-
-    bp = ax.boxplot(plot_data, positions=positions,
-                    widths=0.18, patch_artist=True, showfliers=False)
-    for patch, col in zip(bp['boxes'], colors):
-        patch.set_facecolor(col)
-        patch.set_edgecolor(col)
-        patch.set_alpha(0.65)
-        patch.set_linewidth(1.0)
-    for med in bp['medians']:
-        med.set_color('black')
-        med.set_linewidth(1.2)
-        med.set_zorder(4)   # above the run points so the median stays readable
-    for wl in bp['whiskers']:
-        wl.set_color('#777777')
-        wl.set_linewidth(1.0)
-    for cap in bp['caps']:
-        cap.set_color('#777777')
-        cap.set_linewidth(1.0)
-
-    overlay_run_points(ax, plot_data, positions, jitter=jitter, seed=seed,
-                       size=point_size)
+def paper_violin_box(ax, plot_data, positions, colors, width=0.8, box_width=0.22):
+    """The paper figure's distribution style (generate_segregation_by_context_all_models.py),
+    shared so the per-model plots look like it: translucent violin in the context
+    colour, white box with black outline, black median and whiskers, no run points."""
+    parts = ax.violinplot(plot_data, positions=positions, widths=width, showextrema=False)
+    for body, col in zip(parts["bodies"], colors):
+        body.set_facecolor(col)
+        body.set_edgecolor(col)
+        body.set_alpha(0.45)
+        body.set_linewidth(0.8)
+    bp = ax.boxplot(plot_data, positions=positions, widths=box_width, showfliers=False,
+                    patch_artist=True,
+                    boxprops=dict(facecolor="white", edgecolor="black", linewidth=0.8),
+                    medianprops=dict(color="black", linewidth=1.0),
+                    whiskerprops=dict(color="black", linewidth=0.8),
+                    capprops=dict(color="black", linewidth=0.8))
     return parts, bp
+
+
+def chance_line(ax, value, label=None, dashed=False):
+    """The random-placement level as a line across the axes. Default: the paper
+    figure's thin dotted black line, for violin/box plots. dashed=True: a
+    dark-grey dashed line for the convergence line plots, where the dotted one was
+    too faint to see among the curves (user, 2026-12-08). Nothing when the
+    level is unknown."""
+    if value is None or not np.isfinite(value):
+        return
+    if dashed:
+        # dark grey, medium weight: black at 1.4 pt read too strong (user, 2026-12-08)
+        ax.axhline(value, color="#555555", ls=(0, (4, 3)), lw=1.0, zorder=1.5, label=label)
+    else:
+        ax.axhline(value, color="black", ls=(0, (1, 1.5)), lw=0.8, zorder=0.5, label=label)
+    # Keep the line inside the axes and clear of the edge (axhline does not
+    # autoscale): the data often sit above chance, which hid the line or left it
+    # on the bottom spine. Call after the data are drawn; a later set_ylim wins.
+    lo, hi = ax.get_ylim()
+    pad = 0.06 * (max(hi, value) - min(lo, value))
+    ax.set_ylim(min(lo, value - pad), max(hi, value + pad))
+
+
+_CHANCE_DI = {}
+
+
+def chance_di(run_path):
+    """Mean DI under random placement (DissimilarityIndex.random_baseline) for the
+    board in the experiment config.json files under run_path (the default board if
+    none can be read); cached per board since each value is a Monte Carlo run."""
+    from pathlib import Path
+    from DissimilarityIndex import random_baseline
+    from above_random import board_from_configs
+
+    board = board_from_configs(sorted(Path(run_path).glob("experiments/*/config.json")))
+    key = (int(board["grid_size"]), int(board["num_type_a"]), int(board["num_type_b"]))
+    if key not in _CHANCE_DI:
+        _CHANCE_DI[key] = float(random_baseline(*key)["mean"])
+    return _CHANCE_DI[key]
+
+
+def chance_levels():
+    """{metric: random-allocation mean} for the run analysed from the current
+    directory (its experiments/<scenario>/config.json board), from the same
+    null the rank-stability stage uses (vf_rank_stability.metric_null,
+    cached per board); {} if the board cannot be determined."""
+    import json
+    from pathlib import Path
+    from experiment_list_for_analysis import SCENARIOS
+    board = None
+    for folder in SCENARIOS.values():
+        cfg_path = Path('experiments') / folder / 'config.json'
+        if cfg_path.exists():
+            cfg = json.loads(cfg_path.read_text())
+            if all(k in cfg for k in ('grid_size', 'num_type_a', 'num_type_b')):
+                board = {k: cfg[k] for k in ('grid_size', 'num_type_a', 'num_type_b')}
+                break
+    if board is None:
+        return {}
+    try:
+        try:
+            from value_functions.comparison.vf_rank_stability import metric_null
+        except ImportError:
+            from vf_rank_stability import metric_null
+        from DissimilarityIndex import random_baseline
+        levels = {m: v['mean'] for m, v in metric_null(board)['metrics'].items()}
+        # DI's published chance level is random_baseline's (the canonical DI
+        # null, the number rank_status.json carries); keep the line identical.
+        levels['dissimilarity_index'] = float(random_baseline(
+            int(board['grid_size']), int(board['num_type_a']), int(board['num_type_b']))['mean'])
+        return levels
+    except Exception as exc:                       # never let the marker sink the figure
+        print(f"[plot_style] no chance levels: {exc}")
+        return {}
 
 
 def read_di_by_scenario(path, scenarios=None, chunksize=5_000_000):

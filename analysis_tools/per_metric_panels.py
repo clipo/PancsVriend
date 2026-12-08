@@ -7,6 +7,7 @@ import seaborn as sns
 from pathlib import Path
 from scipy.signal import savgol_filter
 from experiment_list_for_analysis import (
+    SCENARIO_ORDER,
     SCENARIOS as scenarios,
     SCENARIO_LABELS as scenario_labels,
     SCENARIO_COLORS as scenario_colors,
@@ -17,9 +18,9 @@ try:                                   # bare import matches the orchestrator's 
 except ImportError:                    # package form, for direct invocation
     from analysis_tools.plot_style import steps_to_fraction_of_final, read_di_by_scenario
 try:                                   # bare import matches how the orchestrator
-    from plot_style import violin_box_points          # puts analysis_tools/ on sys.path
+    from plot_style import paper_violin_box, chance_line, chance_levels  # puts analysis_tools/ on sys.path
 except ImportError:                    # package form, for direct invocation
-    from analysis_tools.plot_style import violin_box_points
+    from analysis_tools.plot_style import paper_violin_box, chance_line, chance_levels
 
 plt.style.use('seaborn-v0_8-whitegrid')
 sns.set_palette("Set2")
@@ -47,7 +48,13 @@ EXP_DIR = _resolve_exp_dir()
 OUT_DIR = get_reports_dir() / "metric_panels"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Scenarios, labels, colors imported from shared module
+# Scenarios, labels, colors imported from shared module; drawn in the paper
+# figure's context order (SCENARIO_ORDER), not the order the runs were listed.
+def _ordered(keys):
+    return [s for s in SCENARIO_ORDER if s in keys] + [s for s in keys if s not in SCENARIO_ORDER]
+
+
+CHANCE = chance_levels()   # random-placement level per metric, for the baseline lines
 
 metrics = ['clusters', 'switch_rate', 'distance', 'mix_deviation', 'share', 'ghetto_rate']
 metric_labels = {
@@ -129,7 +136,7 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
     # carrying its last value forward is the honest continuation rather than an
     # approximation — the same convention vf_simulation_evaluation.load_batch
     # uses. Filling to a panel-wide max keeps the scenario traces comparable.
-    present = [s for s in scenarios.keys() if s in data_by_scenario]
+    present = [s for s in _ordered(scenarios) if s in data_by_scenario]
     panel_max_step = max((int(data_by_scenario[s]['step'].max()) for s in present),
                          default=0)
     for scenario in present:
@@ -156,6 +163,8 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
                                (mean_values - ci).values,
                                (mean_values + ci).values,
                                color=scenario_colors.get(scenario, None), alpha=0.15)
+    chance_line(ax_ts, CHANCE.get(metric), label='Random baseline', dashed=True)
+    ax_ts.set_xlim(left=0)   # start at step 0 (the initial grid)
     ax_ts.set_title(f"A. {metric_labels[metric]} — Convergence Over Time", fontsize=13, fontweight='bold')
     ax_ts.set_ylabel(metric_labels[metric])
     ax_ts.grid(True, alpha=0.3)
@@ -177,7 +186,7 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
 
     # Panel B: Final value distribution (boxplot) across scenarios
     final_rows = []
-    for scenario in scenarios.keys():
+    for scenario in _ordered(scenarios):
         if scenario not in data_by_scenario:
             continue
         df = data_by_scenario[scenario]
@@ -187,17 +196,17 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
         final_rows.append(final_per_run)
     if final_rows:
         final_df = pd.concat(final_rows, ignore_index=True)
-        # House distribution style (violin + narrow box + every run as a point),
-        # shared with segregation_metrics_comparison via plot_style so the two
-        # figures showing this same data cannot drift apart. Was a bare seaborn
-        # boxplot until 2026-08-28.
-        keys = [k for k in scenarios.keys() if k in data_by_scenario]
+        # The paper figure's style (violin + white box, no run points, dotted
+        # random-placement line), shared with segregation_metrics_comparison via
+        # plot_style so the figures showing this same data cannot drift apart.
+        keys = [k for k in _ordered(scenarios) if k in data_by_scenario]
         plot_labels = [scenario_labels[k] for k in keys]
         plot_colors = [scenario_colors.get(k, '#999999') for k in keys]
         plot_data = [final_df.loc[final_df.scenario == scenario_labels[k], metric]
                      .dropna().to_numpy() for k in keys]
         positions = np.arange(len(keys))
-        violin_box_points(ax_box, plot_data, positions, plot_colors)
+        paper_violin_box(ax_box, plot_data, positions, plot_colors)
+        chance_line(ax_box, CHANCE.get(metric))
         ax_box.set_title(f"B. {metric_labels[metric]} — Final Values Across Scenarios", fontsize=13, fontweight='bold')
         ax_box.set_xlabel('Scenario')
         ax_box.set_ylabel(metric_labels[metric])
@@ -222,7 +231,7 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
     conv_values = []
     conv_labels = []
     bar_colors = []
-    for scenario in scenarios.keys():
+    for scenario in _ordered(scenarios):
         if scenario not in data_by_scenario:
             continue
         df = data_by_scenario[scenario]
@@ -236,8 +245,10 @@ def make_metric_panel(metric: str, data_by_scenario: dict):
         ax_conv.bar(x, conv_values, color=bar_colors)
         ax_conv.set_xticks(x)
         ax_conv.set_xticklabels(conv_labels, rotation=30, ha='right')
-        ax_conv.set_ylabel('Steps to 90% Convergence')
-        ax_conv.set_title(f"C. {metric_labels[metric]} — Convergence Speed", fontsize=13, fontweight='bold')
+        ax_conv.set_ylabel("Steps to 90% of each run's final value")
+        # A diagnostic, not the paper's convergence measure (the paper uses the
+        # stopping rule and the step cap); say so on the panel (2026-12-08).
+        ax_conv.set_title(f"C. {metric_labels[metric]} — Convergence Speed (diagnostic)", fontsize=13, fontweight='bold')
         ax_conv.grid(True, axis='y', alpha=0.3)
         # annotate bars
         for i, v in enumerate(conv_values):

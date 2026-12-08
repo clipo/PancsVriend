@@ -39,7 +39,6 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
 from analysis_tools.output_paths import get_reports_dir  # noqa: E402
-from analysis_tools.plot_style import overlay_run_points  # noqa: E402
 from analysis_tools.experiment_list_for_analysis import SCENARIO_COLORS  # noqa: E402
 
 METRIC_KEYS = ["clusters", "switch_rate", "distance", "mix_deviation",
@@ -169,7 +168,7 @@ def collect(runs_root, include_legacy=False):
 
 
 def _draw_variant_axis(ax, data_by_variant, variants, ylabel, title):
-    """House violin + box + individual-run points, one group per variant."""
+    """House violin + box, one group per variant (no run points since 2026-12-08)."""
     positions = np.arange(len(variants))
     plot_data = [data_by_variant[v["variant"]] for v in variants]
     # violinplot chokes on an all-identical or empty group; guard both.
@@ -199,7 +198,6 @@ def _draw_variant_axis(ax, data_by_variant, variants, ylabel, title):
         for cap in bp["caps"]:
             cap.set_color("#777777"); cap.set_linewidth(1.0)
 
-    overlay_run_points(ax, plot_data, positions)
 
     ax.set_xticks(positions)
     ax.set_xticklabels([f"{v['tick']}\n(n={len(data_by_variant[v['variant']])})"
@@ -321,7 +319,6 @@ def plot_scenarios_by_variant(df, variants, metric, out_path, n_cols=4):
                 wl.set_color("#777777"); wl.set_linewidth(1.0)
             for cap in bp["caps"]:
                 cap.set_color("#777777"); cap.set_linewidth(1.0)
-        overlay_run_points(ax, plot_data, positions)
         n_runs = int(sub.groupby("scenario").size().max()) if len(sub) else 0
         ax.set_xticks(positions)
         ax.set_xticklabels([SCENARIO_SHORT.get(s, s) for s in scenarios],

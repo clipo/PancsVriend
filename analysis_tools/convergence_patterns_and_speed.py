@@ -15,9 +15,11 @@ from experiment_list_for_analysis import (
 from analysis_tools.output_paths import get_reports_dir
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 try:                                   # bare import matches the orchestrator's sys.path
-    from plot_style import step_stats_forward_filled, steps_to_fraction_of_final, read_di_by_scenario
+    from plot_style import (step_stats_forward_filled, steps_to_fraction_of_final,
+                            read_di_by_scenario, chance_line, chance_levels)
 except ImportError:                    # package form, for direct invocation
-    from analysis_tools.plot_style import step_stats_forward_filled, steps_to_fraction_of_final, read_di_by_scenario
+    from analysis_tools.plot_style import (step_stats_forward_filled, steps_to_fraction_of_final,
+                                           read_di_by_scenario, chance_line, chance_levels)
 
 # Publication-ready seaborn theme
 sns.set_theme(style="whitegrid", context="paper", font_scale=1.25)
@@ -49,7 +51,11 @@ plt.rcParams.update({
     "legend.handlelength": 2.0,
 })
 
-# Scenarios, labels, and colors are imported from shared module
+# Scenarios, labels, and colors are imported from shared module; scenarios are
+# drawn in the paper figure's context order (SCENARIO_ORDER).
+ordered_scenarios = ([s for s in SCENARIO_ORDER if s in scenarios]
+                     + [s for s in scenarios if s not in SCENARIO_ORDER])
+CHANCE = chance_levels()   # random-placement level per metric, for the baseline lines
 
 # Create figure for time series
 metric_labels = {
@@ -137,7 +143,8 @@ active_by_scenario = {}
 for idx, metric in enumerate(metrics):
     ax = axes[idx]
 
-    for scenario_name, folder in scenarios.items():
+    for scenario_name in ordered_scenarios:
+        folder = scenarios[scenario_name]
         if metric == 'dissimilarity_index':
             df = dissim_by_scenario.get(scenario_name)
         else:
@@ -169,6 +176,8 @@ for idx, metric in enumerate(metrics):
                         mean_values[steps] + ci[steps],
                         alpha=0.15, color=color)
 
+    chance_line(ax, CHANCE.get(metric), label='Random baseline', dashed=True)
+    ax.set_xlim(left=0)   # start at step 0 (the initial grid)
     ax.set_xlabel('Simulation Step', )
     ax.set_ylabel(metric_labels[metric], )
     ax.set_title(f'{metric_labels[metric]} Over Time', pad=12)
@@ -245,6 +254,8 @@ if include_dissimilarity:
                             mean_values[steps] + ci[steps],
                             alpha=0.18, color=color)
 
+    chance_line(ax_di, CHANCE.get('dissimilarity_index'), label='Random baseline', dashed=True)
+    ax_di.set_xlim(left=0)   # start at step 0 (the initial grid); the strip shares x
     ax_di.set_xlabel('Simulation Step')
     ax_di.set_ylabel(metric_labels['dissimilarity_index'])
     for _sc, _series in di_active_by_scenario.items():
@@ -280,7 +291,8 @@ print("=" * 60)
 convergence_data = {}
 convergence_step_records = {}
 
-for scenario_name, folder in scenarios.items():
+for scenario_name in ordered_scenarios:
+    folder = scenarios[scenario_name]
     has_base = Path(run_files.metrics_history_path(f'experiments/{folder}')).exists()
     df_dissim = dissim_by_scenario.get(scenario_name)
     if not has_base and df_dissim is None:
@@ -332,8 +344,10 @@ for scenario_name in scenario_order:
     multiplier += 1
 
 ax2.set_xlabel('Segregation Metric', fontsize=13)
-ax2.set_ylabel('Steps to 90% Convergence', fontsize=13)
-ax2.set_title('Convergence Speed Comparison Across Scenarios')
+ax2.set_ylabel("Steps to 90% of each run's final value", fontsize=13)
+# A diagnostic, not the paper's convergence measure (the paper uses the stopping
+# rule and the step cap); the title says so (user decision 2026-12-08).
+ax2.set_title('Convergence Speed Across Scenarios (diagnostic, not the paper measure)')
 ax2.set_xticks(x)
 ax2.set_xticklabels([metric_labels[m] for m in metrics], rotation=25, ha='right')
 ax2.grid(True, alpha=0.25, axis='y')
@@ -492,8 +506,8 @@ if include_dissimilarity:
         ax3.bar(x_d, values_d, color=colors_d, edgecolor='white', linewidth=0.8, alpha=0.95)
         ax3.set_xticks(x_d)
         ax3.set_xticklabels([scenario_labels[s] for s in dissim_scenarios], rotation=20, ha='right')
-        ax3.set_ylabel('Steps to 90% Convergence')
-        ax3.set_title('Dissimilarity Index Convergence Speed')
+        ax3.set_ylabel("Steps to 90% of each run's final value")
+        ax3.set_title('Dissimilarity Index Convergence Speed (diagnostic, not the paper measure)')
         ax3.grid(True, axis='y', alpha=0.25)
         sns.despine(ax=ax3)
 
