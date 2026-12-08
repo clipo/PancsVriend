@@ -4,9 +4,9 @@
 - ruler: None
 - ruler rng_scheme: exact
 - decision metric(s): **dissimilarity_index** — only these trigger a top-up
-- gap floor: 0.01 DI (pairs below it are `≈`, never priced)
-- chance level on this board (20x20, 160+160; 2000 random allocations): DI 0.1254 (SD 0.033); DI at chance (no segregation): none
-- other metrics: floor = 0.3 x chance SD (the DI ratio), polarity-aware: clusters 2.58, switch_rate 0.00606, distance 0.00804, mix_deviation 0.003, share 0.00486, ghetto_rate 1.18
+- ties: a pair is `≈` (FLOOR-TIE, never priced) when |Cohen's d| < 0.2 (gap / pooled SD of the two scenarios' finals; with --tie-rule floor: |gap| < 0.01 DI)
+- chance level on this board (20x20, 160+160; 20000 random allocations): DI 0.1254 (SD 0.033); DI not above random (no segregation): none
+- rule: above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND Cohen's d (mean change over the pooled SD of final and initial values) >= 0.2; the other metrics use the same rule with their own chance mean and SD, polarity-aware
 
 Every chain reads MOST segregated first (clusters and switch_rate are sign-corrected: fewer clusters / lower switch rate = more segregated).
 
@@ -19,34 +19,34 @@ income ≈ politics > baseline > green > race > ethnic
 ```
 counts: {'CERTIFIED': 4, 'FLOOR-TIE': 1}
 
-chance 0.1254 (SD 0.0334), floor 0.01
+chance 0.1254 (SD 0.0334)
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| income | 0.4842 | 0.00105 | +0.3588 |  |
-| politics | 0.4788 | 0.00103 | +0.3534 |  |
-| baseline | 0.4515 | 0.000997 | +0.3261 |  |
-| green | 0.3886 | 0.000929 | +0.2632 |  |
-| race | 0.2598 | 0.000704 | +0.1343 |  |
-| ethnic | 0.1618 | 0.000437 | +0.03636 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| income | 0.4842 | 0.00105 | +0.3588 | 4.63 | 0 |  |
+| politics | 0.4788 | 0.00103 | +0.3534 | 4.63 | 0 |  |
+| baseline | 0.4515 | 0.000997 | +0.3261 | 4.39 | 0 |  |
+| green | 0.3886 | 0.000929 | +0.2632 | 3.78 | 0 |  |
+| race | 0.2598 | 0.000704 | +0.1343 | 2.45 | 0 |  |
+| ethnic | 0.1618 | 0.000437 | +0.03636 | 0.947 | 0 |  |
 
 ## clusters
 
 ```
-politics ≈ baseline ≈ income ≈ green > race > ethnic
+politics > baseline > income > green > race > ethnic
 ```
-counts: {'FLOOR-TIE': 3, 'CERTIFIED': 2}
+counts: {'CERTIFIED': 5}
 
-chance 96.21 (SD 8.61), floor 2.58 — higher = LESS segregation; excess is sign-corrected
+chance 96.12 (SD 8.5) — higher = LESS segregation; excess is sign-corrected
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 7.867 | 0.0187 | +88.34 |  |
-| baseline | 9.202 | 0.023 | +87.01 |  |
-| income | 10 | 0.0257 | +86.21 |  |
-| green | 11.98 | 0.0298 | +84.23 |  |
-| race | 35.84 | 0.0819 | +60.37 |  |
-| ethnic | 72.84 | 0.0964 | +23.37 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 7.867 | 0.0187 | +88.25 | 14.4 | 0 |  |
+| baseline | 9.202 | 0.023 | +86.92 | 14 | 0 |  |
+| income | 10 | 0.0257 | +86.12 | 13.8 | 0 |  |
+| green | 11.98 | 0.0298 | +84.14 | 13.3 | 0 |  |
+| race | 35.84 | 0.0819 | +60.28 | 7.24 | 0 |  |
+| ethnic | 72.84 | 0.0964 | +23.28 | 2.56 | 0 |  |
 
 ## switch_rate
 
@@ -55,34 +55,34 @@ politics > income > baseline > green > race > ethnic
 ```
 counts: {'CERTIFIED': 5}
 
-chance 0.5016 (SD 0.0202), floor 0.00606 — higher = LESS segregation; excess is sign-corrected
+chance 0.502 (SD 0.0199) — higher = LESS segregation; excess is sign-corrected
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 0.1128 | 0.000261 | +0.3888 |  |
-| income | 0.1493 | 0.000314 | +0.3523 |  |
-| baseline | 0.1574 | 0.000305 | +0.3442 |  |
-| green | 0.2365 | 0.00037 | +0.265 |  |
-| race | 0.4101 | 0.000374 | +0.09142 |  |
-| ethnic | 0.4922 | 0.000226 | +0.009399 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 0.1128 | 0.000261 | +0.3892 | 16.7 | 0 |  |
+| income | 0.1493 | 0.000314 | +0.3527 | 13.4 | 0 |  |
+| baseline | 0.1574 | 0.000305 | +0.3446 | 13.3 | 0 |  |
+| green | 0.2365 | 0.00037 | +0.2655 | 8.93 | 0 |  |
+| race | 0.4101 | 0.000374 | +0.09182 | 3.05 | 0 |  |
+| ethnic | 0.4922 | 0.000226 | +0.009803 | 0.447 | 0 |  |
 
 ## distance
 
 ```
-politics > income > baseline > green > race > ethnic
+politics ≈ income > baseline > green > race > ethnic
 ```
-counts: {'CERTIFIED': 5}
+counts: {'CERTIFIED': 4, 'FLOOR-TIE': 1}
 
-chance 1.152 (SD 0.0268), floor 0.00804
+chance 1.151 (SD 0.0267)
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 2.86 | 0.00369 | +1.708 |  |
-| income | 2.832 | 0.00426 | +1.681 |  |
-| baseline | 2.671 | 0.00348 | +1.519 |  |
-| green | 2.306 | 0.00272 | +1.155 |  |
-| race | 1.642 | 0.00146 | +0.4902 |  |
-| ethnic | 1.275 | 0.000552 | +0.123 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 2.86 | 0.00369 | +1.709 | 6.54 | 0 |  |
+| income | 2.832 | 0.00426 | +1.682 | 5.57 | 0 |  |
+| baseline | 2.671 | 0.00348 | +1.52 | 6.16 | 0 |  |
+| green | 2.306 | 0.00272 | +1.155 | 5.97 | 0 |  |
+| race | 1.642 | 0.00146 | +0.491 | 4.68 | 0 |  |
+| ethnic | 1.275 | 0.000552 | +0.1238 | 2.85 | 0 |  |
 
 ## mix_deviation
 
@@ -91,16 +91,16 @@ politics > income > baseline > green > race > ethnic
 ```
 counts: {'CERTIFIED': 5}
 
-chance 0.168 (SD 0.00999), floor 0.003
+chance 0.1678 (SD 0.01)
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 0.4158 | 0.000152 | +0.2477 |  |
-| income | 0.403 | 0.000179 | +0.235 |  |
-| baseline | 0.3951 | 0.000173 | +0.227 |  |
-| green | 0.353 | 0.000209 | +0.185 |  |
-| race | 0.2508 | 0.000244 | +0.08271 |  |
-| ethnic | 0.1806 | 0.000142 | +0.01257 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 0.4158 | 0.000152 | +0.248 | 19.2 | 0 |  |
+| income | 0.403 | 0.000179 | +0.2352 | 16.2 | 0 |  |
+| baseline | 0.3951 | 0.000173 | +0.2273 | 16.1 | 0 |  |
+| green | 0.353 | 0.000209 | +0.1853 | 11.3 | 0 |  |
+| race | 0.2508 | 0.000244 | +0.083 | 4.44 | 0 |  |
+| ethnic | 0.1806 | 0.000142 | +0.01285 | 1.03 | 0 |  |
 
 ## share
 
@@ -109,16 +109,16 @@ politics > income > baseline > green > race > ethnic
 ```
 counts: {'CERTIFIED': 5}
 
-chance 0.4989 (SD 0.0162), floor 0.00486
+chance 0.4983 (SD 0.0161)
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 0.9177 | 0.000163 | +0.4188 |  |
-| income | 0.898 | 0.000198 | +0.3991 |  |
-| baseline | 0.892 | 0.000189 | +0.3931 |  |
-| green | 0.8431 | 0.000233 | +0.3442 |  |
-| race | 0.6921 | 0.00033 | +0.1933 |  |
-| ethnic | 0.553 | 0.000214 | +0.05412 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 0.9177 | 0.000163 | +0.4194 | 25.7 | 0 |  |
+| income | 0.898 | 0.000198 | +0.3997 | 22 | 0 |  |
+| baseline | 0.892 | 0.000189 | +0.3937 | 22.3 | 0 |  |
+| green | 0.8431 | 0.000233 | +0.3448 | 17.1 | 0 |  |
+| race | 0.6921 | 0.00033 | +0.1939 | 7.44 | 0 |  |
+| ethnic | 0.553 | 0.000214 | +0.05473 | 2.87 | 0 |  |
 
 ## ghetto_rate
 
@@ -127,13 +127,13 @@ politics > income > baseline > green > race > ethnic
 ```
 counts: {'CERTIFIED': 5}
 
-chance 9.222 (SD 3.93), floor 1.18
+chance 9.089 (SD 3.95)
 
-| scenario | mean | SE | excess over chance | at chance |
-|---|---|---|---|---|
-| politics | 225.3 | 0.162 | +216 |  |
-| income | 213.4 | 0.189 | +204.2 |  |
-| baseline | 206 | 0.179 | +196.7 |  |
-| green | 170 | 0.2 | +160.8 |  |
-| race | 84.09 | 0.188 | +74.86 |  |
-| ethnic | 28.79 | 0.0865 | +19.57 |  |
+| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
+|---|---|---|---|---|---|---|
+| politics | 225.3 | 0.162 | +216.2 | 18.3 | 0 |  |
+| income | 213.4 | 0.189 | +204.3 | 14.9 | 0 |  |
+| baseline | 206 | 0.179 | +196.9 | 15.2 | 0 |  |
+| green | 170 | 0.2 | +161 | 11.2 | 0 |  |
+| race | 84.09 | 0.188 | +75 | 5.53 | 0 |  |
+| ethnic | 28.79 | 0.0865 | +19.7 | 2.92 | 0 |  |

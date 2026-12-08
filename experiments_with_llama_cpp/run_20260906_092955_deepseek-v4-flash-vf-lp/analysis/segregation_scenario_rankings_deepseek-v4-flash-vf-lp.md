@@ -5,85 +5,84 @@ t-test on the per-run differences (runs matched by run_id: the same
 seed, hence the same initial grid, in every scenario), and with its
 own INITIAL grids — a random allocation, i.e. chance — by the same
 paired t (final - initial). 'Excess' is the mean final - initial in
-the segregating direction; a scenario not significantly above its
-initial grids shows no segregation on that metric.
-Significance levels: `***` p<0.001, `**` p<0.01, `*` p<0.05.
+the segregating direction.
+One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
 
 Metrics are ordered with dissimilarity first when available.
 
 ## dissimilarity_index
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Political (Liberal/Conservative) | 0.4216 | 0.0974 | 10000 | *** | 0.000000 | paired t | +0.2967 | *** | 0.000000 |
-| 2 | Color (Red/Blue) | 0.3743 | 0.0911 | 10000 | *** | 0.000000 | paired t | +0.2493 | *** | 0.000000 |
-| 3 | Economic (High/Low Income) | 0.3081 | 0.0800 | 10000 | *** | 0.000000 | paired t | +0.1832 | *** | 0.000000 |
-| 4 | Racial (White/Black) | 0.2556 | 0.0655 | 10000 | *** | 0.000000 | paired t | +0.1307 | *** | 0.000000 |
-| 5 | Ethnic (Asian/Hispanic) | 0.1730 | 0.0464 | 10000 | *** | 0.000000 | paired t | +0.0480 | *** | 0.000000 |
-| 6 | Color (Green/Yellow) | 0.1407 | 0.0384 | 10000 |  |  |  | +0.0157 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Political (Liberal/Conservative) | 0.4216 | 0.0974 | 10000 | < | 0.000000 | 0.502 | paired t | +0.2967 | yes | 0.000000 | 4.075 |
+| 2 | Color (Red/Blue) | 0.3743 | 0.0911 | 10000 | < | 0.000000 | 0.771 | paired t | +0.2493 | yes | 0.000000 | 3.633 |
+| 3 | Economic (High/Low Income) | 0.3081 | 0.0800 | 10000 | < | 0.000000 | 0.719 | paired t | +0.1832 | yes | 0.000000 | 2.991 |
+| 4 | Racial (White/Black) | 0.2556 | 0.0655 | 10000 | < | 0.000000 | 1.456 | paired t | +0.1307 | yes | 0.000000 | 2.515 |
+| 5 | Ethnic (Asian/Hispanic) | 0.1730 | 0.0464 | 10000 | < | 0.000000 | 0.758 | paired t | +0.0480 | yes | 0.000000 | 1.189 |
+| 6 | Color (Green/Yellow) | 0.1407 | 0.0384 | 10000 |  |  |  |  | +0.0157 | yes | 0.000000 | 0.437 |
 
 ## clusters
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Color (Green/Yellow) | 85.4725 | 9.7515 | 10000 | *** | 0.000000 | paired t | +10.6028 | *** | 0.000000 |
-| 2 | Ethnic (Asian/Hispanic) | 66.7816 | 9.1388 | 10000 | *** | 0.000000 | paired t | +29.2937 | *** | 0.000000 |
-| 3 | Racial (White/Black) | 52.9251 | 8.7966 | 10000 | *** | 0.000000 | paired t | +43.1502 | *** | 0.000000 |
-| 4 | Economic (High/Low Income) | 31.1361 | 6.0827 | 10000 | *** | 0.000000 | paired t | +64.9392 | *** | 0.000000 |
-| 5 | Color (Red/Blue) | 14.0290 | 3.3666 | 10000 | *** | 0.000000 | paired t | +82.0463 | *** | 0.000000 |
-| 6 | Political (Liberal/Conservative) | 10.5352 | 2.4914 | 10000 |  |  |  | +85.5401 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Color (Green/Yellow) | 85.4725 | 9.7515 | 10000 | < | 0.000000 | 1.978 | paired t | +10.6028 | yes | 0.000000 | 1.163 |
+| 2 | Ethnic (Asian/Hispanic) | 66.7816 | 9.1388 | 10000 | < | 0.000000 | 1.545 | paired t | +29.2937 | yes | 0.000000 | 3.330 |
+| 3 | Racial (White/Black) | 52.9251 | 8.7966 | 10000 | < | 0.000000 | 2.881 | paired t | +43.1502 | yes | 0.000000 | 5.006 |
+| 4 | Economic (High/Low Income) | 31.1361 | 6.0827 | 10000 | < | 0.000000 | 3.480 | paired t | +64.9392 | yes | 0.000000 | 8.828 |
+| 5 | Color (Red/Blue) | 14.0290 | 3.3666 | 10000 | < | 0.000000 | 1.180 | paired t | +82.0463 | yes | 0.000000 | 12.770 |
+| 6 | Political (Liberal/Conservative) | 10.5352 | 2.4914 | 10000 |  |  |  |  | +85.5401 | yes | 0.000000 | 13.747 |
 
 ## switch_rate
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Color (Green/Yellow) | 0.4995 | 0.0214 | 10000 | *** | 0.000000 | paired t | +0.0022 | *** | 0.000000 |
-| 2 | Ethnic (Asian/Hispanic) | 0.4864 | 0.0229 | 10000 | *** | 0.000000 | paired t | +0.0153 | *** | 0.000000 |
-| 3 | Racial (White/Black) | 0.4049 | 0.0322 | 10000 | *** | 0.000000 | paired t | +0.0968 | *** | 0.000000 |
-| 4 | Economic (High/Low Income) | 0.3504 | 0.0387 | 10000 | *** | 0.000000 | paired t | +0.1513 | *** | 0.000000 |
-| 5 | Color (Red/Blue) | 0.2498 | 0.0377 | 10000 | *** | 0.000000 | paired t | +0.2518 | *** | 0.000000 |
-| 6 | Political (Liberal/Conservative) | 0.1820 | 0.0319 | 10000 |  |  |  | +0.3197 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Color (Green/Yellow) | 0.4995 | 0.0214 | 10000 | < | 0.000000 | 0.591 | paired t | +0.0022 | no | 0.000000 | 0.107 |
+| 2 | Ethnic (Asian/Hispanic) | 0.4864 | 0.0229 | 10000 | < | 0.000000 | 2.915 | paired t | +0.0153 | yes | 0.000000 | 0.712 |
+| 3 | Racial (White/Black) | 0.4049 | 0.0322 | 10000 | < | 0.000000 | 1.532 | paired t | +0.0968 | yes | 0.000000 | 3.611 |
+| 4 | Economic (High/Low Income) | 0.3504 | 0.0387 | 10000 | < | 0.000000 | 2.631 | paired t | +0.1513 | yes | 0.000000 | 4.913 |
+| 5 | Color (Red/Blue) | 0.2498 | 0.0377 | 10000 | < | 0.000000 | 1.942 | paired t | +0.2518 | yes | 0.000000 | 8.346 |
+| 6 | Political (Liberal/Conservative) | 0.1820 | 0.0319 | 10000 |  |  |  |  | +0.3197 | yes | 0.000000 | 12.012 |
 
 ## distance
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Political (Liberal/Conservative) | 2.4934 | 0.2989 | 10000 | *** | 0.000000 | paired t | +1.3422 | *** | 0.000000 |
-| 2 | Color (Red/Blue) | 2.2188 | 0.2526 | 10000 | *** | 0.000000 | paired t | +1.0677 | *** | 0.000000 |
-| 3 | Economic (High/Low Income) | 1.8444 | 0.1949 | 10000 | *** | 0.000000 | paired t | +0.6933 | *** | 0.000000 |
-| 4 | Racial (White/Black) | 1.5005 | 0.1087 | 10000 | *** | 0.000000 | paired t | +0.3493 | *** | 0.000000 |
-| 5 | Ethnic (Asian/Hispanic) | 1.3125 | 0.0612 | 10000 | *** | 0.000000 | paired t | +0.1613 | *** | 0.000000 |
-| 6 | Color (Green/Yellow) | 1.2034 | 0.0411 | 10000 |  |  |  | +0.0522 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Political (Liberal/Conservative) | 2.4934 | 0.2989 | 10000 | < | 0.000000 | 0.992 | paired t | +1.3422 | yes | 0.000000 | 6.326 |
+| 2 | Color (Red/Blue) | 2.2188 | 0.2526 | 10000 | < | 0.000000 | 1.659 | paired t | +1.0677 | yes | 0.000000 | 5.943 |
+| 3 | Economic (High/Low Income) | 1.8444 | 0.1949 | 10000 | < | 0.000000 | 2.180 | paired t | +0.6933 | yes | 0.000000 | 4.985 |
+| 4 | Racial (White/Black) | 1.5005 | 0.1087 | 10000 | < | 0.000000 | 2.132 | paired t | +0.3493 | yes | 0.000000 | 4.413 |
+| 5 | Ethnic (Asian/Hispanic) | 1.3125 | 0.0612 | 10000 | < | 0.000000 | 2.093 | paired t | +0.1613 | yes | 0.000000 | 3.416 |
+| 6 | Color (Green/Yellow) | 1.2034 | 0.0411 | 10000 |  |  |  |  | +0.0522 | yes | 0.000000 | 1.507 |
 
 ## mix_deviation
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Political (Liberal/Conservative) | 0.3793 | 0.0182 | 10000 | *** | 0.000000 | paired t | +0.2114 | *** | 0.000000 |
-| 2 | Color (Red/Blue) | 0.3444 | 0.0215 | 10000 | *** | 0.000000 | paired t | +0.1765 | *** | 0.000000 |
-| 3 | Economic (High/Low Income) | 0.2917 | 0.0236 | 10000 | *** | 0.000000 | paired t | +0.1238 | *** | 0.000000 |
-| 4 | Racial (White/Black) | 0.2533 | 0.0208 | 10000 | *** | 0.000000 | paired t | +0.0854 | *** | 0.000000 |
-| 5 | Ethnic (Asian/Hispanic) | 0.1871 | 0.0150 | 10000 | *** | 0.000000 | paired t | +0.0193 | *** | 0.000000 |
-| 6 | Color (Green/Yellow) | 0.1721 | 0.0119 | 10000 |  |  |  | +0.0042 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Political (Liberal/Conservative) | 0.3793 | 0.0182 | 10000 | < | 0.000000 | 1.753 | paired t | +0.2114 | yes | 0.000000 | 14.405 |
+| 2 | Color (Red/Blue) | 0.3444 | 0.0215 | 10000 | < | 0.000000 | 2.331 | paired t | +0.1765 | yes | 0.000000 | 10.503 |
+| 3 | Economic (High/Low Income) | 0.2917 | 0.0236 | 10000 | < | 0.000000 | 1.724 | paired t | +0.1238 | yes | 0.000000 | 6.819 |
+| 4 | Racial (White/Black) | 0.2533 | 0.0208 | 10000 | < | 0.000000 | 3.648 | paired t | +0.0854 | yes | 0.000000 | 5.224 |
+| 5 | Ethnic (Asian/Hispanic) | 0.1871 | 0.0150 | 10000 | < | 0.000000 | 1.114 | paired t | +0.0193 | yes | 0.000000 | 1.512 |
+| 6 | Color (Green/Yellow) | 0.1721 | 0.0119 | 10000 |  |  |  |  | +0.0042 | yes | 0.000000 | 0.380 |
 
 ## share
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Political (Liberal/Conservative) | 0.8769 | 0.0197 | 10000 | *** | 0.000000 | paired t | +0.3785 | *** | 0.000000 |
-| 2 | Color (Red/Blue) | 0.8328 | 0.0243 | 10000 | *** | 0.000000 | paired t | +0.3344 | *** | 0.000000 |
-| 3 | Economic (High/Low Income) | 0.7491 | 0.0301 | 10000 | *** | 0.000000 | paired t | +0.2507 | *** | 0.000000 |
-| 4 | Racial (White/Black) | 0.6702 | 0.0309 | 10000 | *** | 0.000000 | paired t | +0.1718 | *** | 0.000000 |
-| 5 | Ethnic (Asian/Hispanic) | 0.5660 | 0.0214 | 10000 | *** | 0.000000 | paired t | +0.0676 | *** | 0.000000 |
-| 6 | Color (Green/Yellow) | 0.5233 | 0.0200 | 10000 |  |  |  | +0.0249 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Political (Liberal/Conservative) | 0.8769 | 0.0197 | 10000 | < | 0.000000 | 2.000 | paired t | +0.3785 | yes | 0.000000 | 20.955 |
+| 2 | Color (Red/Blue) | 0.8328 | 0.0243 | 10000 | < | 0.000000 | 3.059 | paired t | +0.3344 | yes | 0.000000 | 16.177 |
+| 3 | Economic (High/Low Income) | 0.7491 | 0.0301 | 10000 | < | 0.000000 | 2.585 | paired t | +0.2507 | yes | 0.000000 | 10.347 |
+| 4 | Racial (White/Black) | 0.6702 | 0.0309 | 10000 | < | 0.000000 | 3.926 | paired t | +0.1718 | yes | 0.000000 | 6.957 |
+| 5 | Ethnic (Asian/Hispanic) | 0.5660 | 0.0214 | 10000 | < | 0.000000 | 2.063 | paired t | +0.0676 | yes | 0.000000 | 3.556 |
+| 6 | Color (Green/Yellow) | 0.5233 | 0.0200 | 10000 |  |  |  |  | +0.0249 | yes | 0.000000 | 1.367 |
 
 ## ghetto_rate
 
-| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |
-|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|
-| 1 | Political (Liberal/Conservative) | 192.6839 | 18.3156 | 10000 | *** | 0.000000 | paired t | +183.5417 | *** | 0.000000 |
-| 2 | Color (Red/Blue) | 160.8963 | 20.3324 | 10000 | *** | 0.000000 | paired t | +151.7541 | *** | 0.000000 |
-| 3 | Economic (High/Low Income) | 109.7849 | 20.5234 | 10000 | *** | 0.000000 | paired t | +100.6427 | *** | 0.000000 |
-| 4 | Racial (White/Black) | 64.1200 | 16.3525 | 10000 | *** | 0.000000 | paired t | +54.9778 | *** | 0.000000 |
-| 5 | Ethnic (Asian/Hispanic) | 34.1461 | 9.1113 | 10000 | *** | 0.000000 | paired t | +25.0039 | *** | 0.000000 |
-| 6 | Color (Green/Yellow) | 17.3220 | 6.6075 | 10000 |  |  |  | +8.1798 | *** | 0.000000 |
+| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
+|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
+| 1 | Political (Liberal/Conservative) | 192.6839 | 18.3156 | 10000 | < | 0.000000 | 1.643 | paired t | +183.5417 | yes | 0.000000 | 13.846 |
+| 2 | Color (Red/Blue) | 160.8963 | 20.3324 | 10000 | < | 0.000000 | 2.502 | paired t | +151.7541 | yes | 0.000000 | 10.357 |
+| 3 | Economic (High/Low Income) | 109.7849 | 20.5234 | 10000 | < | 0.000000 | 2.461 | paired t | +100.6427 | yes | 0.000000 | 6.807 |
+| 4 | Racial (White/Black) | 64.1200 | 16.3525 | 10000 | < | 0.000000 | 2.264 | paired t | +54.9778 | yes | 0.000000 | 4.619 |
+| 5 | Ethnic (Asian/Hispanic) | 34.1461 | 9.1113 | 10000 | < | 0.000000 | 2.114 | paired t | +25.0039 | yes | 0.000000 | 3.554 |
+| 6 | Color (Green/Yellow) | 17.3220 | 6.6075 | 10000 |  |  |  |  | +8.1798 | yes | 0.000000 | 1.498 |

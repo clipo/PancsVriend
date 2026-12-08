@@ -16,13 +16,14 @@
  "w_current": 0.02,
  "gap_floor": 0.01,
  "floor_ratio": 0.3,
+ "tie_rule": "d",
  "floors": {
-  "clusters": 2.58,
-  "switch_rate": 0.00606,
-  "distance": 0.00804,
-  "mix_deviation": 0.003,
-  "share": 0.00486,
-  "ghetto_rate": 1.18,
+  "clusters": 2.55,
+  "switch_rate": 0.00598,
+  "distance": 0.008,
+  "mix_deviation": 0.00301,
+  "share": 0.00484,
+  "ghetto_rate": 1.19,
   "dissimilarity_index": 0.01
  },
  "chance": {
@@ -31,8 +32,10 @@
    "num_type_a": 160,
    "num_type_b": 160
   },
-  "draws": 2000,
+  "draws": 20000,
   "floor_ratio": 0.3,
+  "rule": "holm_d",
+  "rule_text": "above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND Cohen's d (mean change over the pooled SD of final and initial values) >= 0.2",
   "chance_di": 0.1254171875,
   "chance_sd": 0.03341776513048351,
   "level_floor": 0.01,
@@ -61,19 +64,18 @@
    "green_yellow": -0.0004503125000000219
   },
   "at_floor": [
-   "baseline",
    "ethnic_asian_hispanic",
    "green_yellow",
    "income_high_low",
-   "political_liberal_conservative",
    "race_white_black"
   ],
   "metrics": {
    "clusters": {
-    "chance": 96.2095,
-    "chance_sd": 8.60619794517508,
-    "floor": 2.58,
+    "chance": 96.12095,
+    "chance_sd": 8.497430871391112,
+    "floor": 2.55,
     "direction": -1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 90.1961,
      "race_white_black": 96.0483,
@@ -91,12 +93,44 @@
      "green_yellow": 0.08442333279912663
     },
     "excess": {
-     "baseline": 6.013400000000004,
-     "race_white_black": 0.161200000000008,
-     "ethnic_asian_hispanic": 0.1360000000000099,
-     "income_high_low": 1.3204000000000065,
-     "political_liberal_conservative": 6.016600000000011,
-     "green_yellow": 0.14920000000000755
+     "baseline": 5.924849999999992,
+     "race_white_black": 0.07264999999999588,
+     "ethnic_asian_hispanic": 0.04744999999999777,
+     "income_high_low": 1.2318499999999943,
+     "political_liberal_conservative": 5.928049999999999,
+     "green_yellow": 0.06064999999999543
+    },
+    "change": {
+     "baseline": 5.8792,
+     "race_white_black": 0.027,
+     "ethnic_asian_hispanic": 0.0018,
+     "income_high_low": 1.1862,
+     "political_liberal_conservative": 5.8824,
+     "green_yellow": 0.015
+    },
+    "sd_change": {
+     "baseline": 3.4382829346861343,
+     "race_white_black": 0.21926196108937382,
+     "ethnic_asian_hispanic": 0.05474540808114043,
+     "income_high_low": 1.6198740565846221,
+     "political_liberal_conservative": 3.3937474850376272,
+     "green_yellow": 0.16546219439430077
+    },
+    "p_holm": {
+     "baseline": 0.0,
+     "race_white_black": 4.064827983767927e-34,
+     "ethnic_asian_hispanic": 0.0010126923629852724,
+     "income_high_low": 0.0,
+     "political_liberal_conservative": 0.0,
+     "green_yellow": 2.9459065562832936e-19
+    },
+    "cohen_d": {
+     "baseline": 0.6676147981219864,
+     "race_white_black": 0.0031994020266491534,
+     "ethnic_asian_hispanic": 0.00021328932717046167,
+     "income_high_low": 0.13878058788743522,
+     "political_liberal_conservative": 0.6706907966017167,
+     "green_yellow": 0.0017770457364344233
     },
     "at_floor": [
      "ethnic_asian_hispanic",
@@ -106,10 +140,11 @@
     ]
    },
    "switch_rate": {
-    "chance": 0.501556241714362,
-    "chance_sd": 0.02018475712840763,
-    "floor": 0.00606,
+    "chance": 0.5019598856758957,
+    "chance_sd": 0.01994623900032337,
+    "floor": 0.00598,
     "direction": -1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 0.5020223188417442,
      "race_white_black": 0.5016878245356489,
@@ -127,12 +162,44 @@
      "green_yellow": 0.00019965343058678101
     },
     "excess": {
-     "baseline": -0.00046607712738222506,
-     "race_white_black": -0.0001315828212868908,
-     "ethnic_asian_hispanic": -0.0001289446487043877,
-     "income_high_low": -0.00030093199509384494,
-     "political_liberal_conservative": -0.00043562218108106343,
-     "green_yellow": -0.00013468597876442612
+     "baseline": -6.243316584852998e-05,
+     "race_white_black": 0.0002720611402468043,
+     "ethnic_asian_hispanic": 0.0002746993128293074,
+     "income_high_low": 0.00010271196643985014,
+     "political_liberal_conservative": -3.197821954736835e-05,
+     "green_yellow": 0.00026895798276926897
+    },
+    "change": {
+     "baseline": -0.0003369687674848632,
+     "race_white_black": -2.4744613896605262e-06,
+     "ethnic_asian_hispanic": 1.6371119284929737e-07,
+     "income_high_low": -0.00017182363519655303,
+     "political_liberal_conservative": -0.0003065138211838621,
+     "green_yellow": -5.577618867146339e-06
+    },
+    "sd_change": {
+     "baseline": 0.0057813811735599515,
+     "race_white_black": 0.0003815178375761749,
+     "ethnic_asian_hispanic": 9.382396415553556e-05,
+     "income_high_low": 0.0026866857045274605,
+     "political_liberal_conservative": 0.005744319591189942,
+     "green_yellow": 0.00030898214832402
+    },
+    "p_holm": {
+     "baseline": 2.8826046611298507e-08,
+     "race_white_black": 1.0,
+     "ethnic_asian_hispanic": 1.0,
+     "income_high_low": 1.003876697237667e-09,
+     "political_liberal_conservative": 3.885038163266075e-07,
+     "green_yellow": 0.2132396492553254
+    },
+    "cohen_d": {
+     "baseline": -0.016692912018807446,
+     "race_white_black": -0.00012396106823068614,
+     "ethnic_asian_hispanic": 8.200966850225198e-06,
+     "income_high_low": -0.008581353989300107,
+     "political_liberal_conservative": -0.015176266813091496,
+     "green_yellow": -0.00027938727756652036
     },
     "at_floor": [
      "baseline",
@@ -144,10 +211,11 @@
     ]
    },
    "distance": {
-    "chance": 1.151671875,
-    "chance_sd": 0.026811440154268996,
-    "floor": 0.00804,
+    "chance": 1.1508834375,
+    "chance_sd": 0.026682912009809948,
+    "floor": 0.008,
     "direction": 1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 1.1794384375,
      "race_white_black": 1.151309375,
@@ -165,25 +233,57 @@
      "green_yellow": 0.0002681079912583865
     },
     "excess": {
-     "baseline": 0.02776656250000009,
-     "race_white_black": -0.0003624999999998213,
-     "ethnic_asian_hispanic": -0.0004859374999999222,
-     "income_high_low": 0.005609062500000039,
-     "political_liberal_conservative": 0.027290625000000013,
-     "green_yellow": -0.0004203124999999641
+     "baseline": 0.028554999999999886,
+     "race_white_black": 0.0004259374999999732,
+     "ethnic_asian_hispanic": 0.0003024999999998723,
+     "income_high_low": 0.006397499999999834,
+     "political_liberal_conservative": 0.028079062499999807,
+     "green_yellow": 0.0003681249999998304
+    },
+    "change": {
+     "baseline": 0.028264687499999996,
+     "race_white_black": 0.00013562499999999995,
+     "ethnic_asian_hispanic": 1.2187499999999929e-05,
+     "income_high_low": 0.006107187499999999,
+     "political_liberal_conservative": 0.027788750000000004,
+     "green_yellow": 7.781249999999995e-05
+    },
+    "sd_change": {
+     "baseline": 0.01966617454048828,
+     "race_white_black": 0.0012019321729905756,
+     "ethnic_asian_hispanic": 0.00040367523792464677,
+     "income_high_low": 0.009295126537066493,
+     "political_liberal_conservative": 0.019665558804870278,
+     "green_yellow": 0.0010033649393236227
+    },
+    "p_holm": {
+     "baseline": 0.0,
+     "race_white_black": 7.110541374560528e-29,
+     "ethnic_asian_hispanic": 0.0025413697546641527,
+     "income_high_low": 0.0,
+     "political_liberal_conservative": 0.0,
+     "green_yellow": 1.9368152717267287e-14
+    },
+    "cohen_d": {
+     "baseline": 0.9212924163748915,
+     "race_white_black": 0.00506714084226432,
+     "ethnic_asian_hispanic": 0.0004556098721666209,
+     "income_high_low": 0.21993455148791433,
+     "political_liberal_conservative": 0.9044148826064534,
+     "green_yellow": 0.0029056413948236317
     },
     "at_floor": [
      "ethnic_asian_hispanic",
      "green_yellow",
-     "income_high_low",
      "race_white_black"
     ]
    },
    "mix_deviation": {
-    "chance": 0.16804165537609134,
-    "chance_sd": 0.009987115898067873,
-    "floor": 0.003,
+    "chance": 0.16775411712663657,
+    "chance_sd": 0.0100359417673305,
+    "floor": 0.00301,
     "direction": 1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 0.16899252026552408,
      "race_white_black": 0.16790568916190582,
@@ -201,12 +301,44 @@
      "green_yellow": 0.00010028406551609411
     },
     "excess": {
-     "baseline": 0.0009508648894327454,
-     "race_white_black": -0.0001359662141855178,
-     "ethnic_asian_hispanic": -0.00014297572819879645,
-     "income_high_low": 0.0002547028001750329,
-     "political_liberal_conservative": 0.0007514787657458277,
-     "green_yellow": -0.0001399123302102956
+     "baseline": 0.0012384031388875116,
+     "race_white_black": 0.00015157203526924845,
+     "ethnic_asian_hispanic": 0.0001445625212559698,
+     "income_high_low": 0.0005422410496297991,
+     "political_liberal_conservative": 0.001039017015200594,
+     "green_yellow": 0.00014762591924447066
+    },
+    "change": {
+     "baseline": 0.0010943119717982184,
+     "race_white_black": 7.480868179952335e-06,
+     "ethnic_asian_hispanic": 4.7135416666665153e-07,
+     "income_high_low": 0.00039814988254049206,
+     "political_liberal_conservative": 0.0008949258481112819,
+     "green_yellow": 3.534752155172444e-06
+    },
+    "sd_change": {
+     "baseline": 0.003129063993751776,
+     "race_white_black": 0.00020031970463175368,
+     "ethnic_asian_hispanic": 4.5948374660815496e-05,
+     "income_high_low": 0.0014128404018297447,
+     "political_liberal_conservative": 0.003159252935286985,
+     "green_yellow": 0.00014633642499279487
+    },
+    "p_holm": {
+     "baseline": 4.008191533568269e-252,
+     "race_white_black": 0.0005674801102585676,
+     "ethnic_asian_hispanic": 0.3049945324783049,
+     "income_high_low": 1.3391518945715659e-167,
+     "political_liberal_conservative": 3.621868824276465e-169,
+     "green_yellow": 0.03146311981270627
+    },
+    "cohen_d": {
+     "baseline": 0.10522715150548259,
+     "race_white_black": 0.0007462391854016581,
+     "ethnic_asian_hispanic": 4.7025397131815176e-05,
+     "income_high_low": 0.03934595876158894,
+     "political_liberal_conservative": 0.08574572444224968,
+     "green_yellow": 0.00035256502884792383
     },
     "at_floor": [
      "baseline",
@@ -218,10 +350,11 @@
     ]
    },
    "share": {
-    "chance": 0.4988667467284049,
-    "chance_sd": 0.016183931695733234,
-    "floor": 0.00486,
+    "chance": 0.49825691827893814,
+    "chance_sd": 0.01612120219609784,
+    "floor": 0.00484,
     "direction": 1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 0.510741285628014,
      "race_white_black": 0.49845640346631226,
@@ -239,12 +372,44 @@
      "green_yellow": 0.000163256232413917
     },
     "excess": {
-     "baseline": 0.0118745388996091,
-     "race_white_black": -0.0004103432620926606,
-     "ethnic_asian_hispanic": -0.0004718182895639411,
-     "income_high_low": 0.002432979008590852,
-     "political_liberal_conservative": 0.011722510212529569,
-     "green_yellow": -0.0004363334683559761
+     "baseline": 0.012484367349075876,
+     "race_white_black": 0.00019948518737411547,
+     "ethnic_asian_hispanic": 0.00013801015990283494,
+     "income_high_low": 0.003042807458057628,
+     "political_liberal_conservative": 0.012332338661996345,
+     "green_yellow": 0.00017349498111079997
+    },
+    "change": {
+     "baseline": 0.012350702661456677,
+     "race_white_black": 6.58204997548156e-05,
+     "ethnic_asian_hispanic": 4.34547228368648e-06,
+     "income_high_low": 0.0029091427704383663,
+     "political_liberal_conservative": 0.012198673974377126,
+     "green_yellow": 3.983029349157158e-05
+    },
+    "sd_change": {
+     "baseline": 0.00715212737954738,
+     "race_white_black": 0.0005073402093259598,
+     "ethnic_asian_hispanic": 0.00012972220610540109,
+     "income_high_low": 0.003746598769235474,
+     "political_liberal_conservative": 0.007122034820212903,
+     "green_yellow": 0.0003990168435259306
+    },
+    "p_holm": {
+     "baseline": 0.0,
+     "race_white_black": 1.0521156595842349e-37,
+     "ethnic_asian_hispanic": 0.0008116055245008976,
+     "income_high_low": 0.0,
+     "political_liberal_conservative": 0.0,
+     "green_yellow": 4.69509376406946e-23
+    },
+    "cohen_d": {
+     "baseline": 0.7223755226649466,
+     "race_white_black": 0.004034383425463059,
+     "ethnic_asian_hispanic": 0.00026638756751453107,
+     "income_high_low": 0.17559727550495277,
+     "political_liberal_conservative": 0.7130852557918302,
+     "green_yellow": 0.0024407147769788242
     },
     "at_floor": [
      "ethnic_asian_hispanic",
@@ -254,10 +419,11 @@
     ]
    },
    "ghetto_rate": {
-    "chance": 9.2215,
-    "chance_sd": 3.9291419964687213,
-    "floor": 1.18,
+    "chance": 9.0887,
+    "chance_sd": 3.95168484328584,
+    "floor": 1.19,
     "direction": 1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 13.6837,
      "race_white_black": 9.164,
@@ -275,17 +441,48 @@
      "green_yellow": 0.04007737439745597
     },
     "excess": {
-     "baseline": 4.462199999999999,
-     "race_white_black": -0.057500000000000995,
-     "ethnic_asian_hispanic": -0.0774000000000008,
-     "income_high_low": 0.889899999999999,
-     "political_liberal_conservative": 4.3584,
-     "green_yellow": -0.06740000000000101
+     "baseline": 4.595000000000001,
+     "race_white_black": 0.07530000000000037,
+     "ethnic_asian_hispanic": 0.05540000000000056,
+     "income_high_low": 1.0227000000000004,
+     "political_liberal_conservative": 4.491200000000001,
+     "green_yellow": 0.06540000000000035
+    },
+    "change": {
+     "baseline": 4.5415,
+     "race_white_black": 0.0218,
+     "ethnic_asian_hispanic": 0.0019,
+     "income_high_low": 0.9692,
+     "political_liberal_conservative": 4.4377,
+     "green_yellow": 0.0119
+    },
+    "sd_change": {
+     "baseline": 3.520897246688999,
+     "race_white_black": 0.23222866536089284,
+     "ethnic_asian_hispanic": 0.06705847958288644,
+     "income_high_low": 1.6903659644317768,
+     "political_liberal_conservative": 3.52445185611729,
+     "green_yellow": 0.19380956172134922
+    },
+    "p_holm": {
+     "baseline": 0.0,
+     "race_white_black": 2.2497358220394733e-20,
+     "ethnic_asian_hispanic": 0.004615544132973928,
+     "income_high_low": 0.0,
+     "political_liberal_conservative": 0.0,
+     "green_yellow": 1.7126501829144895e-09
+    },
+    "cohen_d": {
+     "baseline": 0.9609160200306067,
+     "race_white_black": 0.005448835050496202,
+     "ethnic_asian_hispanic": 0.0004752636156882659,
+     "income_high_low": 0.23128010759264575,
+     "political_liberal_conservative": 0.9351908982184863,
+     "green_yellow": 0.00297308963884821
     },
     "at_floor": [
      "ethnic_asian_hispanic",
      "green_yellow",
-     "income_high_low",
      "race_white_black"
     ]
    },
@@ -294,6 +491,7 @@
     "chance_sd": 0.03341776513048351,
     "floor": 0.01,
     "direction": 1,
+    "rule": "holm_d",
     "levels": {
      "baseline": 0.13272374999999997,
      "race_white_black": 0.12498562499999998,
@@ -318,12 +516,42 @@
      "political_liberal_conservative": 0.006935312499999985,
      "green_yellow": -0.0004503125000000219
     },
+    "change": {
+     "baseline": 0.007779374999999999,
+     "race_white_black": 4.124999999999991e-05,
+     "ethnic_asian_hispanic": 6.249999999999797e-07,
+     "income_high_low": 0.00170625,
+     "political_liberal_conservative": 0.007408124999999998,
+     "green_yellow": 2.2499999999999988e-05
+    },
+    "sd_change": {
+     "baseline": 0.009693873863343945,
+     "race_white_black": 0.0006660745476523653,
+     "ethnic_asian_hispanic": 0.00013975983921093226,
+     "income_high_low": 0.004379997645597261,
+     "political_liberal_conservative": 0.00962581390655935,
+     "green_yellow": 0.0004916354549277893
+    },
+    "p_holm": {
+     "baseline": 0.0,
+     "race_white_black": 1.8405380092890438e-09,
+     "ethnic_asian_hispanic": 0.6547434477648582,
+     "income_high_low": 1.409077674761011e-308,
+     "political_liberal_conservative": 0.0,
+     "green_yellow": 9.567554191401957e-06
+    },
+    "cohen_d": {
+     "baseline": 0.22474365214267444,
+     "race_white_black": 0.0012372747275863816,
+     "ethnic_asian_hispanic": 1.875248200034969e-05,
+     "income_high_low": 0.050701134526210966,
+     "political_liberal_conservative": 0.21444199197618533,
+     "green_yellow": 0.0006749436848609334
+    },
     "at_floor": [
-     "baseline",
      "ethnic_asian_hispanic",
      "green_yellow",
      "income_high_low",
-     "political_liberal_conservative",
      "race_white_black"
     ]
    }
@@ -343,8 +571,8 @@
  },
  "all_metrics": {
   "counts": {
-   "FLOOR-TIE": 31,
-   "CERTIFIED": 4
+   "FLOOR-TIE": 29,
+   "CERTIFIED": 6
   },
   "n_pairs": 35,
   "fixable": [],
