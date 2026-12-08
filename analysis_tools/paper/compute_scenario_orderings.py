@@ -5,10 +5,24 @@ Compute statistically rigorous scenario orderings for each LLM model.
 This script generates the "Key Results" table for the CCS 2026 presentation,
 comparing LLM segregation patterns to empirical data.
 
-Methodology:
-- Paired t-tests on per-run dissimilarity index values between scenario pairs
-- Holm-Bonferroni correction for multiple comparisons within each model
-- Classification: < (p<0.01), ≤ (p<0.05), ≈ (p≥0.05)
+Methodology (paired since 2026-11-27; Welch's unpaired t-test before):
+- Paired t-test on the run-by-run differences of the final dissimilarity index
+  between two scenarios. Run k has the same seed, hence the same initial grid,
+  in every scenario, so run k of one scenario is paired with run k of the
+  other. Before pairing, the script checks that both scenarios hold the same
+  run ids, each once, and that run k's initial-grid metrics (initial_* in the
+  roll-up) are identical in both; it stops with an error if not.
+- Holm-Bonferroni correction within each model, over the pairs of the table
+  being built: 3 pairs for the key-results table (Economic, Political, Racial;
+  ordering_3way.csv, key_results_ordering.tex), 15 pairs for all six
+  scenarios (pairwise_tests_all.csv, ordering_6way.csv).
+- Effect size: Cohen's d = mean gap / pooled run-to-run SD of the two
+  scenarios' final values (NOT the SD of the paired differences, which would
+  make near-identical scenarios of models whose runs barely depend on the
+  scenario look large).
+- Classification (2026-12-01, one standard everywhere): '<' if Holm p < 0.01
+  and |d| >= 0.2; '≈' otherwise. (Until 2026-12-01 a marginal '≤' covered
+  0.01 <= p < 0.05; no pair ever got it, and it was dropped.)
 
 Outputs:
 - pairwise_tests_all.csv: Full pairwise test results
@@ -31,8 +45,7 @@ EXPERIMENTS_DIR = PROJECT_ROOT / "experiments_with_llama_cpp"
 CROSS_MODEL_SOURCES = EXPERIMENTS_DIR / "cross_model" / "cross_model_vf-lp_sources.csv"
 
 # Significance thresholds
-P_SIGNIFICANT = 0.01  # < for p < 0.01
-P_MARGINAL = 0.05     # ≤ for 0.01 ≤ p < 0.05, ≈ for p ≥ 0.05
+P_SIGNIFICANT = 0.01  # '<' needs Holm p < 0.01 (and |d| >= MIN_COHENS_D); Dr. Duus's cutoff, kept 2026-12-01
 
 # Effect size threshold: minimum Cohen's d to be considered practically significant
 # Cohen's d thresholds: 0.2 = small, 0.5 = medium, 0.8 = large
@@ -87,25 +100,57 @@ def load_model_data():
     return model_data
 
 
-def independent_ttest(df, scenario_a, scenario_b, metric='dissimilarity_index'):
-    """
-    Compute independent samples t-test between two scenarios.
-
-    These are independent distributions (run_id is just a seed, not a pairing).
-    Uses Welch's t-test which doesn't assume equal variances.
-    """
-    values_a = df[df['scenario'] == scenario_a][metric].values
-    values_b = df[df['scenario'] == scenario_b][metric].values
-
-    if len(values_a) == 0 or len(values_b) == 0:
+def paired_series(df, scenario_a, scenario_b, metric='dissimilarity_index'):
+    """The two scenarios' per-run values aligned on run_id, after checking
+    that run k really is the same run in both: the same run ids, each once,
+    and identical initial-grid metrics (run k shares its seed and initial grid
+    across scenarios). Raises RuntimeError if not."""
+    a = df[df['scenario'] == scenario_a]
+    b = df[df['scenario'] == scenario_b]
+    if len(a) == 0 or len(b) == 0:
         return None
+    for name, g in ((scenario_a, a), (scenario_b, b)):
+        if not g['run_id'].is_unique:
+            raise RuntimeError(f"{scenario_a} vs {scenario_b}: run ids repeat in {name}; cannot pair")
+    a, b = a.set_index('run_id'), b.set_index('run_id')
+    if set(a.index) != set(b.index):
+        raise RuntimeError(f"{scenario_a} vs {scenario_b}: different run ids "
+                           f"({len(a)} vs {len(b)}, {len(set(a.index) ^ set(b.index))} unmatched); cannot pair")
+    b = b.loc[a.index]
+    init_cols = [c for c in a.columns if c.startswith('initial_')]
+    if not init_cols:
+        raise RuntimeError(f"{scenario_a} vs {scenario_b}: no initial_* columns to check the pairing on")
+    for c in init_cols:
+        if not np.array_equal(a[c].to_numpy(), b[c].to_numpy(), equal_nan=True):
+            bad = int((a[c].to_numpy() != b[c].to_numpy()).sum())
+            raise RuntimeError(f"{scenario_a} vs {scenario_b}: {c} differs for {bad} runs, so run k "
+                               f"does not start from the same grid in both; cannot pair")
+    return a[metric].to_numpy(dtype=float), b[metric].to_numpy(dtype=float)
 
-    # Independent samples t-test (Welch's, doesn't assume equal variance)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        t_stat, p_value = stats.ttest_ind(values_a, values_b, equal_var=False)
 
-    # Compute Cohen's d using pooled standard deviation
+def paired_ttest(df, scenario_a, scenario_b, metric='dissimilarity_index'):
+    """
+    Paired t-test on the run-by-run differences between two scenarios.
+
+    Run k of scenario_a is paired with run k of scenario_b (same seed, same
+    initial grid; checked by paired_series). Cohen's d is the mean gap over
+    the pooled run-to-run SD of the two scenarios' values -- not over the SD
+    of the differences.
+    """
+    pair = paired_series(df, scenario_a, scenario_b, metric)
+    if pair is None:
+        return None
+    values_a, values_b = pair
+    diff = values_a - values_b
+
+    if np.allclose(diff, 0.0):
+        t_stat, p_value = 0.0, 1.0           # identical runs: no evidence of a difference
+    else:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            t_stat, p_value = stats.ttest_rel(values_a, values_b)
+
+    # Cohen's d using the pooled SD of the two scenarios' final values
     std_a, std_b = values_a.std(), values_b.std()
     n_a, n_b = len(values_a), len(values_b)
     pooled_std = np.sqrt(((n_a - 1) * std_a**2 + (n_b - 1) * std_b**2) / (n_a + n_b - 2))
@@ -121,7 +166,10 @@ def independent_ttest(df, scenario_a, scenario_b, metric='dissimilarity_index'):
         'mean_diff': values_a.mean() - values_b.mean(),
         'cohens_d': cohens_d,
         't_stat': t_stat,
-        'p_raw': p_value
+        'p_raw': p_value,
+        'test': 'paired t',
+        'n_pairs': len(diff),
+        'sd_diff': diff.std(ddof=1) if len(diff) > 1 else 0.0,
     }
 
 
@@ -150,45 +198,23 @@ def holm_correction(p_values):
 
 def classify_comparison(p_holm, mean_a, mean_b, cohens_d):
     """
-    Classify a comparison based on Holm-corrected p-value AND effect size.
+    Classify a comparison: '<' / '>' when the Holm-adjusted p is below
+    P_SIGNIFICANT (0.01) AND |Cohen's d| >= MIN_COHENS_D (0.2); '≈' otherwise.
 
-    Returns (symbol, direction) where:
-    - symbol: '<', '≤', or '≈'
-    - direction: 1 if a < b, -1 if a > b, 0 if equal
-
-    A comparison must meet BOTH criteria to be considered significant:
-    1. Statistical significance: p < threshold
-    2. Practical significance: |Cohen's d| >= MIN_COHENS_D (0.2 = small effect)
-
-    This prevents declaring trivial differences as "significant" just because n is large.
+    Returns (symbol, direction): direction 1 if a < b, -1 if a > b, 0 if '≈'.
+    The effect-size condition stops trivial differences from being declared
+    different just because n is large.
     """
-    # If effect size is below threshold, treat as equivalent
-    if abs(cohens_d) < MIN_COHENS_D:
+    if abs(cohens_d) < MIN_COHENS_D or not p_holm < P_SIGNIFICANT:
         return '≈', 0
-
-    if mean_a < mean_b:
-        direction = 1  # a < b
-        if p_holm < P_SIGNIFICANT:
-            return '<', direction
-        elif p_holm < P_MARGINAL:
-            return '≤', direction
-        else:
-            return '≈', 0
-    else:
-        direction = -1  # a > b
-        if p_holm < P_SIGNIFICANT:
-            return '>', direction
-        elif p_holm < P_MARGINAL:
-            return '≥', direction
-        else:
-            return '≈', 0
+    return ('<', 1) if mean_a < mean_b else ('>', -1)
 
 
 def compute_all_pairwise_tests(model_data, scenarios=None):
     """
-    Compute independent samples t-tests for all scenario pairs for each model.
-
-    Uses Welch's t-test (doesn't assume equal variances).
+    Paired t-tests (paired_ttest) for all pairs of the given scenarios, per
+    model, Holm-corrected within the model over those pairs (3 pairs for the
+    3-way table, 15 for all six scenarios).
     Returns DataFrame with all test results including Cohen's d effect size.
     """
     results = []
@@ -203,7 +229,7 @@ def compute_all_pairwise_tests(model_data, scenarios=None):
         # Compute all pairwise tests
         pair_results = []
         for s_a, s_b in combinations(test_scenarios, 2):
-            result = independent_ttest(df, s_a, s_b)
+            result = paired_ttest(df, s_a, s_b)
             if result:
                 pair_results.append({
                     'model': model,
@@ -279,14 +305,10 @@ def build_ordering_string(pairwise_df, model, scenarios, display_names):
 
             # Check both statistical AND practical significance
             # Require |Cohen's d| >= 0.2 (small effect) to be meaningful
-            if cohens_d < MIN_COHENS_D:
+            if cohens_d < MIN_COHENS_D or not p_holm < P_SIGNIFICANT:
                 symbol = '≈'
-            elif p_holm < P_SIGNIFICANT:
-                symbol = '<'
-            elif p_holm < P_MARGINAL:
-                symbol = '≤'
             else:
-                symbol = '≈'
+                symbol = '<'
 
         parts.append(f" {symbol} ")
         parts.append(display_names[sorted_scenarios[i + 1]])
@@ -575,7 +597,7 @@ def main():
         return
 
     # Compute all pairwise tests
-    print("\n2. Computing pairwise t-tests...")
+    print("\n2. Computing pairwise paired t-tests...")
     all_scenarios = list(SCENARIO_DISPLAY.keys())
     pairwise_all = compute_all_pairwise_tests(model_data, scenarios=all_scenarios)
     print(f"   Computed {len(pairwise_all)} pairwise comparisons")
@@ -656,7 +678,10 @@ def main():
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     info_path = SCRIPT_DIR / "key_results_ordering_info.txt"
     with open(info_path, 'w') as f:
-        f.write(f"Source: analysis_tools/ccs2026_presentation/compute_scenario_orderings.py\n")
+        f.write(f"Source: {Path(__file__).resolve().relative_to(PROJECT_ROOT.resolve())}\n")
+        f.write(f"Runs: {EXPERIMENTS_DIR}\n")
+        f.write(f"Test: paired t on run-by-run differences, Holm within model, "
+                f"'<' needs Holm p < {P_SIGNIFICANT} and |d| >= {MIN_COHENS_D}\n")
         f.write(f"Generated: {timestamp}\n")
     print(f"   Saved: {info_path}")
 

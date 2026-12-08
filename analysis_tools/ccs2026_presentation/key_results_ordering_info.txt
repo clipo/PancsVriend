@@ -1,2 +1,4 @@
 Source: analysis_tools/ccs2026_presentation/compute_scenario_orderings.py
-Generated: 2026-10-11 22:06:58
+Runs: /srv/shared/schelling/PancsVriend/experiments_with_llama_cpp
+Test: paired t on run-by-run differences, Holm within model, '<' needs Holm p < 0.01 and |d| >= 0.2
+Generated: 2026-12-01 09:03:31
