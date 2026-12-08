@@ -8,6 +8,7 @@ Modifications from original:
 3. Highest DI scenarios drawn last (visible on top)
 4. Economic, Political, Racial labels in boldface
 5. A log-step-axis copy of each plot (<model>_convergence_log.png)
+6. The random-placement level as a dark-grey dashed line (plot_style.chance_line)
 
 Outputs to target folder (pres: pics/, paper: figs/)
 
@@ -21,6 +22,7 @@ Usage:
 import argparse
 import shutil
 import socket
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -31,6 +33,8 @@ import seaborn as sns
 # Paths
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+from analysis_tools.plot_style import chance_di, chance_line  # noqa: E402
 EXPERIMENTS_DIR = PROJECT_ROOT / "experiments_with_llama_cpp"
 CROSS_MODEL_SOURCES = EXPERIMENTS_DIR / "cross_model" / "cross_model_vf-lp_sources.csv"
 
@@ -246,18 +250,22 @@ def generate_convergence_plot(model: str, run_dir: str, output_path: Path,
                         mean_values[steps] + ci[steps],
                         alpha=0.15, color=color)
 
+    # Random-placement level, dark-grey dashed line (plot_style.chance_line)
+    chance_line(ax, chance_di(EXPERIMENTS_DIR / run_dir), label='Random baseline', dashed=True)
+
     # Formatting
+    ax.set_xlim(left=0)  # start at step 0 (the initial grid), no margin to its left
     ax.set_xlabel('Simulation Step')
     ax.set_ylabel('Dissimilarity Index')
     ax.grid(True, axis='y', alpha=0.25)
-    ax.legend(loc='lower right', fontsize=8)
+    ax.legend(loc='best', fontsize=8)  # 'lower right' covered the baseline line
     sns.despine(ax=ax)
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
     if log_path is not None:
         ax.set_xscale('symlog', linthresh=1)  # step 0 (the initial grid) stays on the axis
-        ax.set_xlim(left=0)
+        ax.set_xlim(left=0)  # the scale change resets the limits
         ax.set_xlabel('Simulation Step (log scale)')
         plt.savefig(log_path, dpi=300, bbox_inches='tight')
     plt.close()

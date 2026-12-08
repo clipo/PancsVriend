@@ -28,6 +28,8 @@ import seaborn as sns
 # Paths
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_ROOT = SCRIPT_DIR.parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+from analysis_tools.plot_style import chance_di, chance_line, paper_violin_box  # noqa: E402
 EXPERIMENTS_DIR = PROJECT_ROOT / "experiments_with_llama_cpp"
 CROSS_MODEL_SOURCES = EXPERIMENTS_DIR / "cross_model" / "cross_model_vf-lp_sources.csv"
 
@@ -85,29 +87,6 @@ def load_model_data(run_dir: str) -> pd.DataFrame:
     return pd.DataFrame()
 
 
-_CHANCE_CACHE = {}
-
-
-def get_chance_level(run_dir: str) -> float:
-    """Mean DI under random placement for this run's board: computed by
-    DissimilarityIndex.random_baseline (Monte Carlo, 20,000 shuffled grids,
-    seed 0) for the grid size and agent counts in the run's experiment
-    config.json files (above_random.board_from_configs; the default board if
-    none can be read). 20x20 with 160 + 160 agents: 0.12542.
-
-    (Until 2026-11-27 this returned a hard-coded 0.106, which was not
-    random_baseline's value for any board the runs used.)"""
-    sys.path.insert(0, str(PROJECT_ROOT))
-    from DissimilarityIndex import random_baseline
-    from above_random import board_from_configs
-
-    board = board_from_configs(sorted((EXPERIMENTS_DIR / run_dir).glob("experiments/*/config.json")))
-    key = (int(board["grid_size"]), int(board["num_type_a"]), int(board["num_type_b"]))
-    if key not in _CHANCE_CACHE:
-        _CHANCE_CACHE[key] = float(random_baseline(*key)["mean"])
-    return _CHANCE_CACHE[key]
-
-
 def generate_sorted_plot(model: str, run_dir: str, output_path: Path) -> bool:
     """Generate a sorted segregation plot for one model."""
     df = load_model_data(run_dir)
@@ -153,38 +132,10 @@ def generate_sorted_plot(model: str, run_dir: str, output_path: Path) -> bool:
 
     positions = np.arange(len(plot_labels))
 
-    # Violin plot
-    parts = ax.violinplot(plot_data, positions=positions,
-                          showmeans=False, showmedians=False, showextrema=False)
-    for i, pc in enumerate(parts['bodies']):
-        pc.set_facecolor(plot_colors[i])
-        pc.set_edgecolor(plot_colors[i])
-        pc.set_alpha(0.35)
-        pc.set_linewidth(1.0)
-
-    # Box plot overlay
-    bp = ax.boxplot(plot_data, positions=positions,
-                    widths=0.18, patch_artist=True, showfliers=False)
-    for i, patch in enumerate(bp['boxes']):
-        patch.set_facecolor(plot_colors[i])
-        patch.set_edgecolor(plot_colors[i])
-        patch.set_alpha(0.65)
-        patch.set_linewidth(1.0)
-    for med in bp['medians']:
-        med.set_color('black')
-        med.set_linewidth(1.2)
-        med.set_zorder(4)
-    for wl in bp['whiskers']:
-        wl.set_color('#777777')
-        wl.set_linewidth(1.0)
-    for cap in bp['caps']:
-        cap.set_color('#777777')
-        cap.set_linewidth(1.0)
-
-    # Chance level marker
-    chance = get_chance_level(run_dir)
-    ax.axhline(y=chance, color='#888888', linestyle='--', linewidth=1.0,
-               label=f'Random baseline ({chance:.3f})', zorder=1)
+    # Violin + box in the paper figure's style, dotted random-placement line
+    paper_violin_box(ax, plot_data, positions, plot_colors)
+    chance = chance_di(EXPERIMENTS_DIR / run_dir)
+    chance_line(ax, chance, label=f'Random baseline ({chance:.3f})')
 
     # Formatting
     ax.set_xticks(positions)
@@ -192,6 +143,8 @@ def generate_sorted_plot(model: str, run_dir: str, output_path: Path) -> bool:
     ax.set_ylabel('Dissimilarity Index')
     ax.set_xlabel('Context (sorted low → high)')
     ax.grid(True, axis='y', alpha=0.25)
+    ax.grid(False, axis='x')  # no vertical lines through the violins, as in the paper figure
+    ax.set_ylim(0, 1.0)       # the paper figure's fixed DI scale, so models compare by eye
     ax.legend(loc='upper left', fontsize=8)
     sns.despine(ax=ax)
 
