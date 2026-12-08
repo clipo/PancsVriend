@@ -68,6 +68,11 @@ from analysis_tools.output_paths import set_reports_dir
 import experiment_list_for_analysis as experiment_list
 import run_files
 
+# Above-random rule of the per-model ranking tables (--chance-rule):
+# 'holm_d' = the one rule of above_random.py (2026-11-27); 'uncorrected' =
+# the old raw-p stars.
+CHANCE_RULE = "holm_d"
+
 
 def run_all_analyses(
     recompute: bool = True,
@@ -357,7 +362,13 @@ def _parse_args_and_run():
     p.add_argument('--llm-model', type=str, default=None, help='Filter experiments to a specific LLM model name.')
     p.add_argument('--manifest-file', type=str, default=None, help='Use an explicit simulation run manifest JSON to select experiments for analysis.')
     p.add_argument('--quiet', action='store_true', help='Suppress verbose step output.')
+    p.add_argument('--chance-rule', choices=['holm_d', 'uncorrected'], default='holm_d',
+                   help="Above-random rule in the ranking tables: holm_d = paired t vs the initial "
+                        "grids (Holm) AND d >= 0.2 vs random placement (default, 2026-11-27); "
+                        "uncorrected = the old raw-p stars.")
     args = p.parse_args()
+    global CHANCE_RULE
+    CHANCE_RULE = args.chance_rule
 
     if args.manifest_file and args.llm_model and args.llm_model.strip().lower() == "all":
         p.error("--manifest-file cannot be combined with --llm-model all")
@@ -465,8 +476,13 @@ def _parse_args_and_run():
 def _write_single_model_scenario_ranking_table(
     reports_dir: Path,
     llm_model: Optional[str],
+    chance_rule: Optional[str] = None,
 ) -> None:
     from analysis_tools.anova_by_metric import load_final_metrics
+    import above_random
+    chance_rule = chance_rule or CHANCE_RULE
+    board = above_random.board_from_configs(
+        sorted(Path(reports_dir).parent.glob("experiments/*/config.json")))
 
     combined_df = load_final_metrics(reports_dir)
     if combined_df.empty:
@@ -515,9 +531,16 @@ def _write_single_model_scenario_ranking_table(
         "seed, hence the same initial grid, in every scenario), and with its",
         "own INITIAL grids — a random allocation, i.e. chance — by the same",
         "paired t (final - initial). 'Excess' is the mean final - initial in",
-        "the segregating direction; a scenario not significantly above its",
-        "initial grids shows no segregation on that metric.",
-        "Significance levels: `***` p<0.001, `**` p<0.01, `*` p<0.05.",
+        "the segregating direction.",
+        ("One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 "
+         "AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the "
+         "next-ranked one by that standard (Holm over the adjacent pairs; d = gap / "
+         "pooled SD of the two scenarios' final values), else `≈`. 'Above random' "
+         "applies it to final vs initial grids (Holm over the scenarios; d = mean "
+         "change / pooled SD of final and initial values)."
+         if chance_rule == "holm_d" else
+         "Old rule: raw paired p, no Holm, no effect size; stars `***` p<0.001, "
+         "`**` p<0.01, `*` p<0.05."),
         "",
         "Metrics are ordered with dissimilarity first when available.",
         "",
@@ -546,59 +569,78 @@ def _write_single_model_scenario_ranking_table(
         markdown_lines.extend([
             f"## {metric}",
             "",
-            "| Rank | Scenario | Mean | Std dev | Runs | Sig. vs next | p-value vs next | Test | Excess vs chance | Sig. vs chance | p-value vs chance |",
-            "|---:|---|---:|---:|---:|:---:|---:|---|---:|:---:|---:|",
+            "| Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |",
+            "|---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|",
         ])
 
+        # Each scenario vs the NEXT-ranked one (2026-12-01, the standard used
+        # everywhere): paired t on run-matched differences, Holm over the
+        # adjacent pairs of this metric, '<' only if Holm p < 0.05 AND
+        # |Cohen's d| >= 0.2 (d = gap / pooled SD of the two final values).
+        next_stats = {}
+        for i in range(len(ranking) - 1):
+            (sa, va), (sb, vb) = ranking[i], ranking[i + 1]
+            a, b = scenario_series.get(sa), scenario_series.get(sb)
+            common = a.index.intersection(b.index) if a is not None and b is not None else []
+            if len(common) >= 2:
+                diff = (a.loc[common] - b.loc[common]).to_numpy(dtype=float)
+                if np.allclose(diff, 0.0):
+                    test, pr = "degenerate (all differences zero)", 1.0
+                else:
+                    test, pr = "paired t", float(stats.ttest_rel(a.loc[common], b.loc[common]).pvalue)
+            elif len(va) >= 2 and len(vb) >= 2:   # no run_id to pair on (legacy roll-up)
+                test, pr = "Welch t (unpaired)", float(stats.ttest_ind(va, vb, equal_var=False).pvalue)
+            else:
+                continue
+            pooled = float(np.sqrt((np.var(va, ddof=1) + np.var(vb, ddof=1)) / 2))
+            gap = float(np.mean(va) - np.mean(vb))
+            next_stats[i] = {"p_raw": pr, "test": test, "cohen_d": gap / pooled if pooled > 0 else 0.0}
+        if next_stats:
+            adj = above_random.holm([v["p_raw"] for v in next_stats.values()])
+            for (i, v), pa in zip(next_stats.items(), adj):
+                v["p_holm"] = float(pa)
+
         init_col = f"initial_{metric}"
+        # The above-random verdict for every scenario at once (Holm runs over
+        # the model's scenarios), paired on run_id with the initial grids.
+        chance_recs = {}
+        if init_col in combined_df.columns:
+            pairs = {}
+            for sc_name, sdf in combined_df.groupby("scenario"):
+                sdf = sdf.dropna(subset=[metric, init_col])
+                if len(sdf):
+                    pairs[str(sc_name)] = (sdf[metric].to_numpy(dtype=float),
+                                           sdf[init_col].to_numpy(dtype=float))
+            if pairs:
+                chance_recs = above_random.classify(pairs, metric, board=board, rule=chance_rule)
         for idx, (scenario, values) in enumerate(ranking):
             mean_value = float(np.mean(values))
             std_value = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
             n_runs = int(len(values))
 
-            # Chance as a paired scenario: final vs the run's own initial grid.
-            chance_excess = chance_p = None
+            # Chance as a paired scenario: final vs the run's own initial grid,
+            # judged by the one above-random rule (above_random.classify).
+            chance_excess = chance_p = chance_p_holm = chance_d = None
             chance_marker = ""
-            sdf = combined_df[combined_df["scenario"] == scenario]
-            if init_col in sdf.columns:
-                fin = sdf[metric].to_numpy(dtype=float)
-                ini = sdf[init_col].to_numpy(dtype=float)
-                ok = ~np.isnan(fin) & ~np.isnan(ini)
-                if ok.sum() >= 2:
-                    direction = -1 if metric in ("clusters", "switch_rate") else 1
-                    diff = fin[ok] - ini[ok]
-                    chance_excess = float(direction * diff.mean())
-                    chance_p = 1.0 if np.allclose(diff, 0.0) else float(
-                        stats.ttest_rel(fin[ok], ini[ok]).pvalue)
+            cr = chance_recs.get(str(scenario))
+            if cr is not None and cr["n_pairs"] >= 2:
+                chance_excess, chance_p = cr["change"], cr["p_raw"]
+                chance_p_holm, chance_d = cr["p_holm"], cr["cohen_d"]
+                if chance_rule == "uncorrected":       # the old stars (Rule C)
                     chance_marker = _stars(chance_p) if chance_excess > 0 else ""
+                else:
+                    chance_marker = "yes" if cr["above_random"] else "no"
 
-            sig_marker = ""
-            p_value = None
-            test_used = None
-            if idx + 1 < len(ranking):
-                next_name, next_values = ranking[idx + 1]
-                if len(values) >= 2 and len(next_values) >= 2:
-                    try:
-                        a = scenario_series.get(scenario)
-                        b = scenario_series.get(next_name)
-                        common = (a.index.intersection(b.index)
-                                  if a is not None and b is not None else [])
-                        if len(common) >= 2:
-                            diff = (a.loc[common] - b.loc[common]).to_numpy(dtype=float)
-                            if np.allclose(diff, 0.0):
-                                test_used, p_value = "degenerate (all differences zero)", 1.0
-                            else:
-                                test_used = "paired t"
-                                _, p_value = stats.ttest_rel(a.loc[common], b.loc[common],
-                                                             nan_policy="omit")
-                        else:                       # no run_id to pair on (legacy roll-up)
-                            test_used = "Welch t (unpaired)"
-                            _, p_value = stats.ttest_ind(values, next_values, equal_var=False)
-                        p_value = float(p_value)
-                        sig_marker = _stars(p_value)
-                    except Exception:
-                        p_value = None
-                        test_used = None
+            nxt = next_stats.get(idx, {})
+            p_value, test_used = nxt.get("p_raw"), nxt.get("test")
+            p_holm_next, d_next = nxt.get("p_holm"), nxt.get("cohen_d")
+            if chance_rule == "uncorrected":           # the old raw-p stars
+                sig_marker = _stars(p_value) if p_value is not None else ""
+            elif p_holm_next is not None:
+                sig_marker = "<" if (p_holm_next < above_random.ALPHA
+                                     and abs(d_next) >= above_random.MIN_D) else "≈"
+            else:
+                sig_marker = ""
 
             scenario_label = experiment_list.SCENARIO_LABELS.get(
                 scenario,
@@ -615,17 +657,25 @@ def _write_single_model_scenario_ranking_table(
                 "n_runs": n_runs,
                 "significant_vs_next": sig_marker,
                 "p_value_vs_next": None if p_value is None else round(float(p_value), 6),
+                "p_holm_vs_next": None if p_holm_next is None else round(float(p_holm_next), 6),
+                "d_vs_next": None if d_next is None else round(float(d_next), 4),
                 "test_vs_next": test_used,
                 "excess_vs_chance": None if chance_excess is None else round(chance_excess, 6),
                 "significant_vs_chance": chance_marker,
                 "p_value_vs_chance": None if chance_p is None else round(chance_p, 6),
+                "p_holm_vs_chance": None if chance_p_holm is None else round(chance_p_holm, 6),
+                "d_vs_random": None if chance_d is None else round(chance_d, 4),
+                "above_random": None if cr is None else bool(cr["above_random"]),
+                "chance_rule": chance_rule,
             })
 
-            p_value_display = "" if p_value is None else f"{p_value:.6f}"
+            p_value_display = "" if p_holm_next is None else f"{p_holm_next:.6f}"
+            d_next_display = "" if d_next is None else f"{d_next:.3f}"
             excess_display = "" if chance_excess is None else f"{chance_excess:+.4f}"
-            chance_p_display = "" if chance_p is None else f"{chance_p:.6f}"
+            chance_p_display = "" if chance_p_holm is None else f"{chance_p_holm:.6f}"
+            chance_d_display = "" if chance_d is None else f"{chance_d:.3f}"
             markdown_lines.append(
-                f"| {idx + 1} | {scenario_label} | {mean_value:.4f} | {std_value:.4f} | {n_runs} | {sig_marker} | {p_value_display} | {test_used or ''} | {excess_display} | {chance_marker} | {chance_p_display} |"
+                f"| {idx + 1} | {scenario_label} | {mean_value:.4f} | {std_value:.4f} | {n_runs} | {sig_marker} | {p_value_display} | {d_next_display} | {test_used or ''} | {excess_display} | {chance_marker} | {chance_p_display} | {chance_d_display} |"
             )
 
         markdown_lines.append("")

@@ -51,24 +51,31 @@ and (c) smaller than the ruler is thick. That gives five terminal states:
               certification or pricing, so a floor-tie is never a GPU quote —
               the 486 GPU-h qwen green>income (gap 0.0019) asked for is the
               case this exists to stop. Terminal.
-              A pair is ALSO a floor-tie when both scenarios sit AT THE
-              CHANCE LEVEL (user decision 2026-09-05): mean within the floor
-              of the metric's random-allocation value for the run's board.
-              Such a scenario does not segregate at all, so a difference
+              A pair is ALSO a floor-tie when both scenarios are NOT ABOVE
+              RANDOM. Since 2026-11-27 (user decision) that is the one rule of
+              above_random.py, the same in every table and figure: a scenario
+              is above random only if (1) a paired t-test of each run's final
+              value against the same run's initial grid (a random placement),
+              Holm-corrected over the model's scenarios, gives p < 0.01 with
+              a positive mean change, AND (2) Cohen's d = (mean final - c0) /
+              sigma0 >= 0.2, with c0 and sigma0 the metric's mean and SD over
+              random placements (DI: c0 = 0.12542, sigma0 = 0.0334, so about
+              0.0067 DI above c0). The test alone flags a fraction of one
+              agent's move at n = 10,000; d alone ignores run noise; both
+              together match the paper's ordering table (Holm p, |d| >= 0.2).
+              A not-above-random scenario does not segregate, so a difference
               between two of them is not an ordering. Marked ° in the notes,
               listed in rank_status.json ("chance" block), di_levels.csv and
-              metric_levels.csv — the paper's level tables.
-              THE OTHER SIX METRICS get the same two rules with their OWN
-              scale (2026-09-05, "for completeness"): a Monte Carlo null —
-              agents placed uniformly at random on the board, all seven
-              metrics computed per draw — gives each metric's chance mean
-              and SD, and its floor is floor_ratio x SD. The ratio is fixed
-              by the DI decision: 0.01 / SD_DI(0.0336) = 0.30, so DI keeps
-              exactly the user's floor and every other metric inherits the
-              same fraction of its own chance spread. Polarity is honoured
-              (clusters, switch_rate: higher = LESS segregation), so "at
-              chance" always means "no more segregated than random". The
-              null is cached per board in value_functions/results/chance_null/.
+              metric_levels.csv. --chance-rule floor restores the rule used
+              2026-09-05 to 2026-11-27 (at chance when mean - c0 < floor:
+              0.01 for DI, floor_ratio x sigma0 for the other metrics).
+              THE OTHER SIX METRICS get the same rule with their OWN c0 and
+              sigma0 from a Monte Carlo null -- agents placed uniformly at
+              random on the board, all seven metrics computed per draw.
+              Polarity is honoured (clusters, switch_rate: higher = LESS
+              segregation), so "not above random" always means "no more
+              segregated than random". The null is cached per board in
+              value_functions/results/chance_null/.
   CERTIFIED   g - z*SE_g > z*s : even the sceptical gap beats even the
               un-decomposed ruler. Order citable as-is. Terminal.
   TIE         (g + z*SE_g)/z < tie_mult * s : even the OPTIMISTIC gap would
@@ -128,11 +135,13 @@ import pandas as pd
 _THIS = Path(__file__).resolve().parent
 sys.path.insert(0, str(_THIS.parents[1]))
 from value_functions.paths import CHANCE_NULL_DIR, add_import_paths  # noqa: E402
+import above_random  # noqa: E402  (the one 'above random' rule, 2026-11-27)
 add_import_paths()
 
 from vf_simulation_evaluation import ALL_METRICS, SCENARIO_ORDER  # noqa: E402
 
-Z = 1.96
+Z = 1.96            # 95% confidence intervals in the level tables
+Z_TEST = 2.5758     # pair decisions: two-sided alpha 0.01, Dr. Duus's cutoff (2026-12-01)
 
 
 # ---------------------------------------------------------------------------
@@ -190,6 +199,23 @@ def gaps_from_production(exp_root):
     # from the SAME initial grid. The scenario gap is therefore a PAIRED
     # comparison, and keeping the runs lets classify() use the paired SE.
     return ({m: pd.DataFrame(d) for m, d in per_run.items()}, n_by)
+
+
+def initials_from_production(exp_root):
+    """Per-run INITIAL-grid values ({metric: DataFrame run_id x scenario}),
+    read like gaps_from_production: what the above-random test pairs each
+    run's final value with (run k's initial grid is a random placement)."""
+    per_run = {}
+    for sc in SCENARIO_ORDER:
+        dirs = sorted(glob.glob(str(Path(exp_root) / f"llm_{sc}_*")))
+        rs = Path(dirs[-1]) / "run_summary.csv" if dirs else None
+        if rs is None or not rs.exists():
+            continue
+        df = pd.read_csv(rs).set_index("run_id")
+        for m in ALL_METRICS:
+            if f"initial_{m}" in df.columns:
+                per_run.setdefault(m, {})[sc] = df[f"initial_{m}"].astype(float)
+    return {m: pd.DataFrame(d) for m, d in per_run.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -278,49 +304,70 @@ def metric_null(board, draws=20000, seed=0):
     return out
 
 
-def chance_levels(gaps, board, gap_floor, floor_ratio=0.3, draws=20000):
-    """Per-metric chance level, floor, and the scenarios sitting at chance.
+def chance_levels(gaps, board, gap_floor, floor_ratio=0.3, draws=20000,
+                  initials=None, rule=None):
+    """Per-metric chance level and the scenarios NOT ABOVE RANDOM.
+
+    The verdict is above_random.classify (rule "holm_d", 2026-11-27): paired t
+    of final vs the run's own initial grid, Holm over the model's scenarios,
+    p < 0.01 with a positive change, AND |d| >= 0.2 (pooled SD of final and initial).
+    It needs per-run finals (production mode) and `initials`
+    (initials_from_production). rule="floor", or reference mode (no per-run
+    values), uses the old floor rule: not above random when mean - c0 < floor.
 
     Returns None when the board is unknown; else
-      {"board", "draws", "floor_ratio", "chance_di", "chance_sd", "level_floor",
-       "levels", "se", "excess", "at_floor"   (DI; the 2026-09-05 schema),
-       "metrics": {m: {"chance", "chance_sd", "floor", "direction",
-                       "levels", "se", "excess", "at_floor"}}}
-    excess = direction * (mean - chance): positive = more segregated than a
-    random grid regardless of the metric's polarity. DI's floor is the user's
-    gap_floor; every other metric's is floor_ratio * its chance SD.
+      {"board", "draws", "floor_ratio", "rule", "chance_di", "chance_sd",
+       "level_floor", "levels", "se", "excess", "at_floor"  (DI),
+       "metrics": {m: {"chance", "chance_sd", "floor", "direction", "levels",
+                       "se", "excess", "change", "sd_change", "p_holm",
+                       "cohen_d", "at_floor"}}}
+    "at_floor" keeps its old name: the scenarios NOT above random.
+    excess = direction * (mean - c0): positive = more segregated than random.
+    c0, sigma0 are Monte Carlo (above_random.chance_reference): DI from
+    DissimilarityIndex.random_baseline (20,000 shuffled grids, seed 0), the
+    other metrics from metric_null on the same board.
     """
     if not all(board.get(k) for k in ("grid_size", "num_type_a", "num_type_b")):
         return None
-    null = metric_null(board, draws=draws)
-    per = {}
+    rule = rule or above_random.DEFAULT_RULE
+    per, used = {}, set()
     for m, src in gaps.items():
-        if m not in null["metrics"]:
+        if m not in above_random.DIRECTION:
             continue
+        c0, sd0 = above_random.chance_reference(m, board)
+        floor = gap_floor if m == "dissimilarity_index" else float(f"{floor_ratio * sd0:.3g}")
         if isinstance(src, pd.DataFrame):          # production mode: per-run finals
             mu, se = src.mean(), src.std(ddof=1) / np.sqrt(src.count())
+            ini = (initials or {}).get(m)
+            r = rule if (ini is not None or rule == "floor") else "floor"
+            pairs = {}
+            for sc in src.columns:
+                f = src[sc].dropna()
+                pairs[sc] = (f.to_numpy(), ini[sc].reindex(f.index).to_numpy()
+                             if ini is not None and sc in ini.columns else None)
+            recs = above_random.classify(pairs, m, board=board, rule=r, floor=floor)
         else:                                      # reference mode: (means, SEs)
             mu, se = src
-        c0, sd0 = null["metrics"][m]["mean"], null["metrics"][m]["sd"]
-        if m == "dissimilarity_index":
-            # exact null (multivariate-hypergeometric tract counts), so the
-            # published chance DI stays DissimilarityIndex.random_baseline's
-            from DissimilarityIndex import random_baseline
-            rb = random_baseline(int(board["grid_size"]), int(board["num_type_a"]),
-                                 int(board["num_type_b"]))
-            c0, sd0 = float(rb["mean"]), float(rb["sd"])
-        d = DIRECTION.get(m, +1)
-        floor = gap_floor if m == "dissimilarity_index" else float(f"{floor_ratio * sd0:.3g}")
-        excess = d * (mu - c0)
-        per[m] = {"chance": c0, "chance_sd": sd0, "floor": floor, "direction": d,
+            r = "floor"
+            recs = above_random.classify({sc: (np.array([v]), None) for sc, v in mu.items()},
+                                         m, board=board, rule="floor", floor=floor)
+        used.add(r)
+        per[m] = {"chance": c0, "chance_sd": sd0, "floor": floor,
+                  "direction": above_random.DIRECTION[m], "rule": r,
                   "levels": {sc: float(v) for sc, v in mu.items()},
                   "se": {sc: float(v) for sc, v in se.items()},
-                  "excess": {sc: float(v) for sc, v in excess.items()},
-                  "at_floor": sorted(sc for sc, v in excess.items() if v < floor)}
+                  "excess": {sc: recs[sc]["excess_vs_chance"] for sc in recs},
+                  "change": {sc: recs[sc]["change"] for sc in recs},
+                  "sd_change": {sc: recs[sc]["sd_change"] for sc in recs},
+                  "p_holm": {sc: recs[sc]["p_holm"] for sc in recs},
+                  "cohen_d": {sc: recs[sc]["cohen_d"] for sc in recs},
+                  "at_floor": sorted(sc for sc, rec in recs.items() if not rec["above_random"])}
     if "dissimilarity_index" not in per:
         return None
     di = per["dissimilarity_index"]
-    return {"board": null["board"], "draws": draws, "floor_ratio": floor_ratio,
+    return {"board": {k: int(board[k]) for k in ("grid_size", "num_type_a", "num_type_b")},
+            "draws": draws, "floor_ratio": floor_ratio, "rule": di["rule"],
+            "rule_text": above_random.describe(di["rule"], board=board),
             "chance_di": di["chance"], "chance_sd": di["chance_sd"],
             "level_floor": di["floor"], "levels": di["levels"], "se": di["se"],
             "excess": di["excess"], "at_floor": di["at_floor"], "metrics": per}
@@ -336,11 +383,17 @@ def production_board(exp_root):
 
 
 def classify(label, style, ms_dir, gaps, tie_mult, w_cur, price, gap_floor=0.01,
-             chance=None):
+             chance=None, tie_rule="d", min_d=0.2):
     """ms_dir=None is EXACT mode (2026-09-05): the tables carry no sampling
     error (logprob-derived value functions), so the ruler is identically 0
     and every pair is decided by run noise, the gap floor and the chance rule
-    alone (CERTIFIED / UNMEASURED / FLOOR-TIE / EXACT-TIE; never FIXABLE)."""
+    alone (CERTIFIED / UNMEASURED / FLOOR-TIE / EXACT-TIE; never FIXABLE).
+
+    tie_rule "d" (default since 2026-12-01, the standard used everywhere): a
+    pair is a FLOOR-TIE when |Cohen's d| < min_d (0.2), d = gap / pooled SD
+    of the two scenarios' per-run finals. tie_rule "floor": the fixed DI gap
+    floor (gap_floor, 0.01) used 2026-09-05 to 2026-12-01. Reference mode
+    (no per-run values) always uses the floor."""
     dl = pd.read_csv(Path(ms_dir) / "vf_multisplit_deltas.csv") if ms_dir else None
     rows = []
     for m, gap_src in gaps.items():
@@ -367,6 +420,12 @@ def classify(label, style, ms_dir, gaps, tie_mult, w_cur, price, gap_floor=0.01,
         at_floor = set(cm.get("at_floor", []))
         for a, b in zip(order[:-1], order[1:]):
             g = float(d * (mu[a] - mu[b]))
+            if paired:
+                pooled = float(np.sqrt((gap_src[a].var(ddof=1) + gap_src[b].var(ddof=1)) / 2))
+                cohen_d = g / pooled if pooled > 0 else (np.inf if g > 0 else 0.0)
+            else:
+                cohen_d = np.nan
+            use_d = tie_rule == "d" and paired
             if paired:
                 # PAIRED SE: run k shares an initial grid across scenarios
                 # (random_seed=run_id), so Var(A-B) = Var(A)+Var(B)-2Cov(A,B)
@@ -397,31 +456,33 @@ def classify(label, style, ms_dir, gaps, tie_mult, w_cur, price, gap_floor=0.01,
                 cls, w_pair = "EXACT-TIE", None
             elif a in at_floor and b in at_floor:
                 cls, w_pair, reason = "FLOOR-TIE", None, "both at chance level"
-            elif g < floor_m:
+            elif use_d and cohen_d < min_d:
+                cls, w_pair, reason = "FLOOR-TIE", None, f"|d| below {min_d}"
+            elif not use_d and g < floor_m:
                 cls, w_pair, reason = "FLOOR-TIE", None, "gap below floor"
             elif s_obs <= 0:
-                cls, w_pair = ("CERTIFIED" if g > Z * se_g else "UNMEASURED"), None
-            elif g - Z * se_g > Z * s_obs:
+                cls, w_pair = ("CERTIFIED" if g > Z_TEST * se_g else "UNMEASURED"), None
+            elif g - Z_TEST * se_g > Z_TEST * s_obs:
                 cls, w_pair = "CERTIFIED", None
-            elif g < Z * se_g:
+            elif g < Z_TEST * se_g:
                 cls, w_pair = "UNMEASURED", None          # sign not established
-            elif g > Z * s_obs:
+            elif g > Z_TEST * s_obs:
                 cls, w_pair = "RUNS", None                # ruler fine; gap needs runs
-            elif (g + Z * se_g) / Z < tie_mult * s_obs:
+            elif (g + Z_TEST * se_g) / Z_TEST < tie_mult * s_obs:
                 cls, w_pair = "TIE", None
             else:
-                mult = (g / Z) / s_obs
+                mult = (g / Z_TEST) / s_obs
                 cls = "FIXABLE"
                 w_pair = round(min(w_cur, w_cur * mult), 6)
             rows.append({"metric": m, "hi": a, "lo": b, "gap": g, "se_gap": se_g,
                          "gap_over_se": g / se_g if se_g > 0 else np.inf,
-                         "se_paired": bool(paired), "floor": floor_m,
+                         "se_paired": bool(paired), "floor": floor_m, "cohen_d": cohen_d,
                          "s_obs": s_obs, "flip_frac": flips,
                          "class": cls, "tie_reason": reason, "w_pair": w_pair})
     # explicit columns: with one scenario there are no pairs, rows is empty,
     # and pd.DataFrame([]) has no "class" column (smoke_test, 2026-09-11)
     tab = pd.DataFrame(rows, columns=["metric", "hi", "lo", "gap", "se_gap", "gap_over_se",
-                                      "se_paired", "floor", "s_obs", "flip_frac",
+                                      "se_paired", "floor", "cohen_d", "s_obs", "flip_frac",
                                       "class", "tie_reason", "w_pair"])
     if price and (tab["class"] == "FIXABLE").any():
         from vf_sampling_plan import deficit_at, RATES
@@ -460,19 +521,21 @@ def write_notes(path, label, tab, decision, src, ms_dir, ruler_scheme="unknown",
          f"- gaps: {src}", f"- ruler: {ms_dir}",
          f"- ruler rng_scheme: {ruler_scheme}",
          f"- decision metric(s): **{', '.join(decision)}** — only these trigger a top-up",
-         f"- gap floor: {gap_floor} DI (pairs below it are `≈`, never priced)"]
+         f"- ties: a pair is `≈` (FLOOR-TIE, never priced) when |Cohen's d| < 0.2 "
+         f"(gap / pooled SD of the two scenarios' finals; with --tie-rule floor: |gap| < {gap_floor} DI)"]
     per = (chance or {}).get("metrics", {})
     if chance:
         b = chance["board"]
         L.append(f"- chance level on this board ({b['grid_size']}x{b['grid_size']}, "
                  f"{b['num_type_a']}+{b['num_type_b']}; {chance['draws']} random "
                  f"allocations): DI {chance['chance_di']:.4f} (SD {chance['chance_sd']:.3f}); "
-                 f"DI at chance (no segregation): "
+                 f"DI not above random (no segregation): "
                  + (", ".join(SHORT.get(s, s) for s in chance["at_floor"]) or "none"))
-        L.append("- other metrics: floor = "
-                 f"{chance['floor_ratio']} x chance SD (the DI ratio), polarity-aware: "
-                 + ", ".join(f"{m} {cm['floor']:g}" for m, cm in per.items()
-                             if m != "dissimilarity_index"))
+        L.append(f"- rule: {chance.get('rule_text', 'floor (mean - chance < floor)')}; the other "
+                 "metrics use the same rule with their own chance mean and SD, polarity-aware"
+                 + ("" if chance.get("rule") != "floor" else
+                    ": floors " + ", ".join(f"{m} {cm['floor']:g}" for m, cm in per.items()
+                                            if m != "dissimilarity_index")))
     L += ["", "Every chain reads MOST segregated first (clusters and switch_rate "
           "are sign-corrected: fewer clusters / lower switch rate = more segregated).",
           "", "Legend: `>` certified · `?>` fixable (GPU top-up resolves) · "
@@ -496,12 +559,16 @@ def write_notes(path, label, tab, decision, src, ms_dir, ruler_scheme="unknown",
               + (f" · targeted top-up {cost:.1f} GPU-h" if cost else ""), ""]
         if m in per:
             cm = per[m]
-            L += [f"chance {cm['chance']:.4g} (SD {cm['chance_sd']:.3g}), floor {cm['floor']:g}"
+            L += [f"chance {cm['chance']:.4g} (SD {cm['chance_sd']:.3g})"
+                  + (f", floor {cm['floor']:g}" if cm.get("rule") == "floor" else "")
                   + (" — higher = LESS segregation; excess is sign-corrected" if cm['direction'] < 0 else ""),
-                  "", "| scenario | mean | SE | excess over chance | at chance |", "|---|---|---|---|---|"]
+                  "", "| scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |",
+                  "|---|---|---|---|---|---|---|"]
             for sc, v in sorted(cm["levels"].items(), key=lambda kv: -cm['direction'] * kv[1]):
+                ph = cm.get("p_holm", {}).get(sc, float("nan"))
                 L.append(f"| {SHORT.get(sc, sc)} | {v:.4g} | {cm['se'][sc]:.3g} "
-                         f"| {cm['excess'][sc]:+.4g} | {'°' if sc in cm['at_floor'] else ''} |")
+                         f"| {cm['excess'][sc]:+.4g} | {cm.get('cohen_d', {}).get(sc, float('nan')):.3g} "
+                         f"| {ph:.3g} | {'°' if sc in cm['at_floor'] else ''} |")
             L.append("")
         fx = d[d["class"] == "FIXABLE"]
         if len(fx):
@@ -536,11 +603,16 @@ def main() -> int:
                          "20x20/160+160 board, 0.3 random-allocation SDs; "
                          "user decision 2026-09-05")
     ap.add_argument("--floor-ratio", type=float, default=0.3,
-                    help="floor for the non-DI metrics as a fraction of each "
-                         "metric's chance SD (0.3 = the DI decision: "
-                         "0.01 / 0.0336); a scenario within its floor of the "
-                         "chance value is 'at chance' and two such scenarios "
-                         "are FLOOR-TIE regardless of gap")
+                    help="with --chance-rule floor only: floor for the non-DI "
+                         "metrics as a fraction of each metric's chance SD "
+                         "(0.3 = 0.01 / 0.0334)")
+    ap.add_argument("--tie-rule", choices=["d", "floor"], default="d",
+                    help="when a pair is a FLOOR-TIE: d = |Cohen's d| < 0.2 (default, the "
+                         "standard used everywhere since 2026-12-01); floor = |gap| < --gap-floor")
+    ap.add_argument("--chance-rule", choices=["holm_d", "floor"], default=above_random.DEFAULT_RULE,
+                    help="above-random rule: holm_d = paired t vs the initial grid (Holm) AND "
+                         "d >= 0.2 vs random placement (default, 2026-11-27); floor = the "
+                         "2026-09-05 rule (mean - chance < floor)")
     ap.add_argument("--null-draws", type=int, default=20000,
                     help="random-allocation grids for the chance level of "
                          "every metric (cached per board)")
@@ -587,13 +659,16 @@ def main() -> int:
 
     board = (production_board(args.production_experiments) if args.production_experiments
              else {k: meta.get(k) for k in ("grid_size", "num_type_a", "num_type_b")})
-    chance = chance_levels(gaps, board, args.gap_floor, args.floor_ratio, args.null_draws)
+    initials = (initials_from_production(args.production_experiments)
+                if args.production_experiments else None)
+    chance = chance_levels(gaps, board, args.gap_floor, args.floor_ratio, args.null_draws,
+                           initials=initials, rule=args.chance_rule)
     if chance:
-        print(f"chance DI {chance['chance_di']:.4f}; DI at chance: {chance['at_floor'] or 'none'}; "
-              "floors: " + ", ".join(f"{m} {cm['floor']:g}" for m, cm in chance["metrics"].items()))
+        print(f"chance DI {chance['chance_di']:.4f} (rule {chance['rule']}); "
+              f"DI not above random: {chance['at_floor'] or 'none'}")
     tab = classify(args.label, args.style, ms, gaps, args.tie_mult,
                    args.w_current, price=not args.no_pricing,
-                   gap_floor=args.gap_floor, chance=chance)
+                   gap_floor=args.gap_floor, chance=chance, tie_rule=args.tie_rule)
     if args.out_dir is None and ms is None:
         print("--exact needs --out-dir"); return 2
     out = Path(args.out_dir or (ms.parent / "rank_stability"))
@@ -611,6 +686,12 @@ def main() -> int:
         lv["excess"] = lv.mean_di - lv.chance_di
         lv["ci95_low"] = lv.mean_di - Z * lv.se
         lv["ci95_high"] = lv.mean_di + Z * lv.se
+        dm = chance["metrics"]["dissimilarity_index"]
+        lv["cohen_d_vs_random"] = lv.scenario.map(dm["cohen_d"])
+        lv["change_vs_initial"] = lv.scenario.map(dm["change"])
+        lv["sd_change_vs_initial"] = lv.scenario.map(dm["sd_change"])
+        lv["p_holm_vs_initial"] = lv.scenario.map(dm["p_holm"])
+        lv["chance_rule"] = dm["rule"]
         lv["at_chance"] = lv.scenario.isin(chance["at_floor"])
         lv.sort_values("mean_di", ascending=False).to_csv(out / "di_levels.csv", index=False)
         # All seven metrics, one row per (metric, scenario): the completeness table.
@@ -620,7 +701,9 @@ def main() -> int:
                 ml.append({"metric": m, "scenario": sc, "mean": v, "se": cm["se"][sc],
                            "chance": cm["chance"], "chance_sd": cm["chance_sd"],
                            "direction": cm["direction"], "excess": cm["excess"][sc],
-                           "floor": cm["floor"], "at_chance": sc in cm["at_floor"]})
+                           "floor": cm["floor"], "cohen_d_vs_random": cm["cohen_d"][sc],
+                           "change_vs_initial": cm["change"][sc], "p_holm_vs_initial": cm["p_holm"][sc],
+                           "chance_rule": cm["rule"], "at_chance": sc in cm["at_floor"]})
         pd.DataFrame(ml).to_csv(out / "metric_levels.csv", index=False)
 
     priced = "gpu_h" in tab.columns
@@ -650,7 +733,7 @@ def main() -> int:
                               ("grid_size", "num_type_a", "num_type_b",
                                "max_steps", "splits", "runs")},
               "tie_mult": args.tie_mult, "w_current": args.w_current,
-              "gap_floor": args.gap_floor, "floor_ratio": args.floor_ratio,
+              "gap_floor": args.gap_floor, "floor_ratio": args.floor_ratio, "tie_rule": args.tie_rule,
               "floors": ({m: cm["floor"] for m, cm in chance["metrics"].items()}
                          if chance else {"dissimilarity_index": args.gap_floor}),
               "chance": chance,

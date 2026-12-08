@@ -48,16 +48,17 @@ Outputs (experiments_with_llama_cpp/cross_model/ by default):
                                 (2026-09-05: no normality gate; see
                                 rank_and_test). Holm-corrected across
                                 each model's adjacent pairs. Hollow = that
-                                rung of the ladder is not resolved — OR
-                                (2026-09-05, user decisions) the DI gap is
-                                below the practical-significance floor
-                                (0.01, vf_rank_stability --gap-floor), OR
-                                the scenario sits at the random-allocation
-                                DI for the board (no segregation; marked
-                                the same as a tie). Both rules are read
-                                from each model's newest
-                                analysis/rank_stability/rank_status.json
-                                so this figure and the notes agree.
+                                rung of the ladder is not resolved by the
+                                paired test (no practical floor on rungs).
+                                A CENTRE DOT marks a scenario that is not
+                                above random (chance_test, the one rule of
+                                above_random.py since 2026-11-27: paired t
+                                vs each run's own initial grid, Holm over
+                                the model's scenarios, p < 0.01, AND
+                                d = (mean - c0) / sigma0 >= 0.2 against the
+                                random-placement level); vf_rank_stability
+                                applies the same rule, so this figure and
+                                the rank-stability notes agree.
   cross_model_metric_rankings.png  the SAME ordering test applied to the
                                 other six metrics, one bump-chart subplot
                                 each. Rank 1 = MOST SEGREGATING in every
@@ -96,6 +97,17 @@ if str(REPO) not in sys.path:
 from value_functions.paths import CROSS_MODEL_DIR  # noqa: E402
 
 from analysis_tools.normality_tests import holm_correction  # noqa: E402
+import above_random  # noqa: E402  (the one 'above random' rule, 2026-11-27)
+
+# Which above-random rule chance_test applies (--chance-rule). 'holm_d' is the
+# rule of 2026-11-27 (above_random.py); 'holm' is the old Rule A (test only).
+CHANCE_RULE = above_random.DEFAULT_RULE
+# One significance standard for every comparison (user decision 2026-12-01):
+# Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2, for rungs and for above random.
+ALPHA, MIN_D = above_random.ALPHA, above_random.MIN_D
+HOLLOW_LABEL = f"not distinguishable from the next rank (paired t, Holm p < {ALPHA}, and |d| >= {MIN_D})"
+CHANCE_LABEL = {"holm_d": "not above random (paired t vs own initial grids, Holm p < 0.01, AND |d| >= 0.2)",
+                "holm": "not above its own random initial grids (paired t, Holm)"}
 
 # (run-folder key, display label, colour). Nine models since 2026-09-05; the
 # first five keep their original Dark2 colours so older figures stay readable.
@@ -332,8 +344,7 @@ def fig_metrics(data, scenarios, out_path, dpi):
         all_chance.extend(chance_rows)
         blank = {k for k, _ in models_present if all_at_chance(at_chance, k, scenarios)}
         draw_bump(ax, models_present, ranks, tied, scenarios, scen_color,
-                  label_right=False, tick_fontsize=7, blank=blank, at_chance=at_chance,
-                  gaps=gap_classes(rows, metric))
+                  label_right=False, tick_fontsize=7, blank=blank, at_chance=at_chance)
         n_tied = sum(1 for r in rows if not r["distinguishable"])
         polarity = ("higher = less segregated, ranking inverted"
                     if SEGREGATION_DIRECTION.get(metric, +1) < 0 else "higher = more segregated")
@@ -347,13 +358,10 @@ def fig_metrics(data, scenarios, out_path, dpi):
                for sc in scenarios]
     handles += [plt.Line2D([], [], color="#555", lw=0, marker="o", ms=7,
                            markerfacecolor="white", markeredgecolor="#555",
-                           label="hollow = not distinguishable from the next rank (paired t, Holm)"),
+                           label="hollow = " + HOLLOW_LABEL),
                 plt.Line2D([], [], color="#555", lw=0, marker="$\\circ$", ms=7,
                            markerfacecolor="white", markeredgecolor="#555",
-                           label="dotted centre (°) = not above its own random initial grids (no segregation)")]
-    handles += [plt.Line2D([], [], color="#333333",
-                           label=f"bar: gap Cohen's d {GAP_LABELS[cls]} ({GAP_NAMES[cls]})",
-                           **GAP_STYLES[cls]) for cls in range(4)]
+                           label="dotted centre (°) = " + CHANCE_LABEL[CHANCE_RULE])]
     fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=8,
                frameon=False)
     n_runs = runs_per_group(data, scenarios)
@@ -362,9 +370,7 @@ def fig_metrics(data, scenarios, out_path, dpi):
                  f"rank #1 = most segregated, #{len(scenarios)} = least;  "
                  f"{B('crossing')} = models disagree;  {B('blank column')} = no scenario above chance;\n"
                  f"paired t on per-run differences (runs share seeds), Holm-corrected — "
-                 f"{B('solid')} = statistically distinguishable, not necessarily large;\n"
-                 f"{B('hollow rungs are always dotted')} (a gap that cannot be signed at this n is negligible); "
-                 f"a solid dotted rung is a signed but trivial gap",
+                 f"{B('solid')} = Holm p < {ALPHA} and |Cohen's d| >= {MIN_D}",
                  fontsize=11.5)
     fig.tight_layout(rect=(0, 0.075, 1, 0.92))
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
@@ -382,17 +388,21 @@ def _paired_t(a, b):
     return "paired t", float(stats.ttest_rel(a, b, nan_policy="omit").pvalue)
 
 
-def chance_test(data, scenarios, metric):
-    """Per model and scenario: is the final value MORE segregated than the
-    run's own initial (random-allocation) grid? Paired t on final - initial
-    across runs, Holm-corrected within the model over its scenarios.
+def chance_test(data, scenarios, metric, rule=None):
+    """Per model and scenario: is the scenario ABOVE RANDOM on `metric`?
 
-    Chance is thereby a scenario like any other, tested exactly the way the
-    rungs are (user decision 2026-09-05; no practical floor). A scenario is
-    "at chance" when the test does not show it above its initial grids —
-    which at n = 10,000 means a mean excess of about one agent's move or
-    less. Returns ({model: set of at-chance scenarios}, rows).
+    The one rule of 2026-11-27 (above_random.classify, rule "holm_d"): a
+    paired t-test of each run's final value against the same run's initial
+    grid (a random placement), Holm-corrected over the model's scenarios,
+    p_Holm < 0.01 with the mean change in the segregating direction > 0, AND
+    Cohen's d >= 0.2, computed as between two scenarios (2026-12-01): the
+    mean change over the pooled SD of the final and initial values. The test
+    alone flags gaps of a fraction of one agent's move at n = 10,000; d alone
+    ignores run noise; together they match the paper's ordering table (Holm
+    p and |d| >= 0.2). rule="holm" (or --chance-rule holm) restores the old
+    test-only rule. Returns ({model: set of at-chance scenarios}, rows).
     """
+    rule = rule or CHANCE_RULE
     at_chance, rows = {}, []
     direction = SEGREGATION_DIRECTION.get(metric, +1)
     init_col = f"initial_{metric}"
@@ -401,26 +411,26 @@ def chance_test(data, scenarios, metric):
         at_chance[key] = set()
         if init_col not in df.columns:
             continue
-        recs, pvals = [], []
+        pairs = {}
         for sc in scenarios:
             g = df[df.scenario == sc]
             a, b = g[metric].to_numpy(dtype=float), g[init_col].to_numpy(dtype=float)
             ok = ~np.isnan(a) & ~np.isnan(b)
-            a, b = a[ok], b[ok]
-            test, p = _paired_t(a, b)
-            recs.append({"metric": metric, "model": key, "scenario": sc,
-                         "segregation_direction": direction, "n_pairs": int(len(a)),
-                         "mean_final": float(a.mean()) if len(a) else np.nan,
-                         "mean_initial": float(b.mean()) if len(b) else np.nan,
-                         "excess": float(direction * (a - b).mean()) if len(a) else np.nan,
-                         "test": test, "p_raw": p})
-            pvals.append(p)
-        adj = holm_correction(np.array(pvals)) if pvals else np.array([])
-        for rec, pa in zip(recs, adj):
-            rec["p_holm"] = float(pa)
-            rec["above_chance"] = bool(pa < 0.05 and rec["excess"] > 0)
+            pairs[sc] = (a[ok], b[ok])
+        recs = above_random.classify(pairs, metric, rule=rule)
+        for sc in scenarios:
+            r = recs[sc]
+            rec = {"metric": metric, "model": key, "scenario": sc,
+                   "segregation_direction": direction, "n_pairs": r["n_pairs"],
+                   "mean_final": r["mean_final"], "mean_initial": r["mean_initial"],
+                   "excess": r["change"], "sd_change": r["sd_change"],
+                   "test": r["test"], "p_raw": r["p_raw"], "p_holm": r["p_holm"],
+                   "chance": r["chance"], "chance_sd": r["chance_sd"],
+                   "excess_vs_chance": r["excess_vs_chance"], "cohen_d": r["cohen_d"],
+                   "passes_test": r["passes_test"], "passes_d": r["passes_d"],
+                   "rule": rule, "above_chance": r["above_random"]}
             if not rec["above_chance"]:
-                at_chance[key].add(rec["scenario"])
+                at_chance[key].add(sc)
             rows.append(rec)
     return at_chance, rows
 
@@ -440,14 +450,10 @@ def rank_and_test(data, scenarios, metric):
     rejected on 282 of 301 rungs for deviations the t-test does not care
     about (its statistic is normal by the CLT at this n) and every verdict
     was the same under either test, so the gate was dropped (2026-09-05).
-    The practical gap floor that also used to mark rungs hollow was dropped
-    the same day: a rung is resolved iff the paired test resolves it. Solid
-    therefore means "statistically distinguishable", not "large" — the
-    levels are in cross_model_rankings.csv and the per-model violins.
-
-    Each row also carries the gap's size as Cohen's d — the mean gap over
-    the pooled SD of the two scenarios' final-step values (see pooled_sd) —
-    which is what the bump charts' gap bars are binned on (gap_class).
+    Since 2026-12-01 (user decision, one standard everywhere) a rung is
+    distinguishable only if Holm p < 0.01 AND |Cohen's d| >= 0.2, where d is
+    the mean gap over the pooled SD of the two scenarios' final values (see
+    pooled_sd). The gap bars that used to show d's size are gone.
 
     Returns (models_present, ranks, tied, rows).
     """
@@ -488,7 +494,8 @@ def rank_and_test(data, scenarios, metric):
         for k_i, (sc, pa) in enumerate(zip(pairs, adj)):
             rec = rows[-len(pairs) + k_i]
             rec["p_holm"] = float(pa)
-            rec["distinguishable"] = bool(pa < 0.05)
+            # 2026-12-01 (user decision): alpha 0.01 AND |d| >= 0.2 everywhere
+            rec["distinguishable"] = bool(pa < ALPHA and abs(rec["cohen_d"]) >= MIN_D)
             tied[(key, sc)] = not rec["distinguishable"]
         tied[(key, ordered[-1])] = False          # nothing below the last rank
     return models_present, ranks, tied, rows
@@ -712,7 +719,7 @@ def fig_levels(data, scenarios, metric, out_path, dpi, dodge_width=0.0):
     read directly (no gap bars). Whiskers are 95% CIs of the mean — with
     10,000 runs they are ±0.001 and vanish inside the markers, which is the
     point. Marker semantics as in draw_bump: hollow = not distinguishable
-    from the next rank, centre dot (°) = not above its own initial grids; blank
+    from the next rank, centre dot (°) = not above random (above_random.py); blank
     column = no scenario above chance. The chance level is a tick on the y
     axis (no line across the data). One continuous axis (a broken axis for
     olmo's high values was tried and rejected, 2026-09-05).
@@ -803,8 +810,8 @@ def fig_levels(data, scenarios, metric, out_path, dpi, dodge_width=0.0):
         # clusters, switch rate: a lower value is MORE segregated, so the axis
         # is flipped to keep "up = more segregated" across all level charts.
         ax.invert_yaxis()
-    ax.set_title(f"same markers as the ordering chart: {B('hollow')} = not distinguishable from the next rank "
-                 f"(paired t, Holm);\n{B('centre dot (°)')} = not above its own random initial grids;  "
+    ax.set_title(f"same markers as the ordering chart: {B('hollow')} = {HOLLOW_LABEL};\n"
+                 f"{B('centre dot (°)')} = {CHANCE_LABEL[CHANCE_RULE]};  "
                  f"{B('whiskers')} = 95% CI of the mean (inside the markers at n = 10,000);\n"
                  f"overlapping markers are separated by their white rims", fontsize=9)
     n_runs = runs_per_group(data, scenarios)
@@ -889,10 +896,10 @@ def fig_levels_grid(data, scenarios, out_path, dpi):
                for sc in scenarios]
     handles += [plt.Line2D([], [], color="#555", lw=0, marker="o", ms=7,
                            markerfacecolor="white", markeredgecolor="#555",
-                           label="hollow = not distinguishable from the next rank (paired t, Holm)"),
+                           label="hollow = " + HOLLOW_LABEL),
                 plt.Line2D([], [], color="#555", lw=0, marker="$\\circ$", ms=7,
                            markerfacecolor="white", markeredgecolor="#555",
-                           label="centre dot (°) = not above its own random initial grids"),
+                           label="centre dot (°) = " + CHANCE_LABEL[CHANCE_RULE]),
                 plt.Line2D([], [], color="#444", lw=0, marker=">", ms=5,
                            label="triangle on the y axis = chance level (random allocation)")]
     fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=8, frameon=False)
@@ -919,31 +926,21 @@ def fig_ordering(data, scenarios, metric, out_path, dpi):
     One of these per metric (2026-09-06; DI only before). Rank 1 = most
     segregating under SEGREGATION_DIRECTION, so clusters and switch rate,
     where a higher value means LESS segregation, are inverted and say so in
-    the caption. Gap bars are binned on Cohen's d (pooled SD of the two
-    scenarios' final values), so they read the same on every metric.
+    the caption. No gap bars since 2026-12-01: a rung is either
+    distinguishable (Holm p < 0.01 and |d| >= 0.2) or hollow.
     """
     models_present, ranks, tied, rows = rank_and_test(data, scenarios, metric)
     at_chance, _ = chance_test(data, scenarios, metric)
     blank = {k for k, _ in models_present if all_at_chance(at_chance, k, scenarios)}
     fig, ax = plt.subplots(1, 1, figsize=(11.0, 6.0))
     draw_bump(ax, models_present, ranks, tied, scenarios,
-              scenario_palette(scenarios), blank=blank, at_chance=at_chance,
-              gaps=gap_classes(rows, metric))
-    for cls in range(4):
-        ax.plot([], [], color="#333333",
-                label=f"gap: Cohen's d {GAP_LABELS[cls]} ({GAP_NAMES[cls]})",
-                **GAP_STYLES[cls])
-    ax.legend(loc="lower left", bbox_to_anchor=(0.0, -0.40), ncol=4, fontsize=7.5, frameon=False)
+              scenario_palette(scenarios), blank=blank, at_chance=at_chance)
     ax.set_ylabel("rank")
     polarity = ("\n(a higher value of this metric means LESS segregation, so the ranking is inverted)"
                 if SEGREGATION_DIRECTION.get(metric, +1) < 0 else "")
-    ax.set_title(f"{B('crossing')} = models disagree on the ordering;  {B('hollow')} = not distinguishable "
-                 f"from the next rank (paired t, Holm);\n{B('centre dot (°)')} = not above its own random "
-                 f"initial grids (no segregation);  {B('empty column')} = no scenario above chance;\n"
-                 f"{B('bar between two markers')} = size of the gap as Cohen's d, the mean gap over the pooled SD "
-                 f"of the two scenarios' final values (dotted when |d| < {GAP_BINS_D[0]}, thicker = larger);\n"
-                 f"{B('hollow rungs are always dotted')}: a gap that cannot be signed at this n is necessarily "
-                 f"negligible; a solid dotted rung is a signed but trivial gap", fontsize=9)
+    ax.set_title(f"{B('crossing')} = models disagree on the ordering;  {B('hollow')} = {HOLLOW_LABEL};\n"
+                 f"{B('centre dot (°)')} = {CHANCE_LABEL[CHANCE_RULE]};  "
+                 f"{B('empty column')} = no scenario above random", fontsize=9)
     n_runs = runs_per_group(data, scenarios)
     fig.suptitle(f"Which social context segregates most? Scenario ordering by model\n"
                  f"{METRIC_LABELS.get(metric, metric)}, {FAMILY_NOTE}, final step, {n_runs:,} runs per (model, scenario);"
@@ -1049,6 +1046,9 @@ def main() -> int:
                     help="default: <run-root>/cross_model (experiments_with_llama_cpp/cross_model "
                          "for the production root), so the figures sit next to the runs they summarise")
     ap.add_argument("--dpi", type=int, default=300)
+    ap.add_argument("--chance-rule", choices=["holm_d", "holm"], default=above_random.DEFAULT_RULE,
+                    help="above-random rule: holm_d = paired t (Holm) AND d >= 0.2 vs random "
+                         "placement (default, 2026-11-27); holm = the old test-only rule")
     ap.add_argument("--family", choices=sorted(FAMILIES), default=DEFAULT_FAMILY,
                     help="table family to compare: lp = exact logprob tables (run_*-vf-lp, "
                          "the result, default); r3 = sampled tables (run_*-vf-r3, superseded, "
@@ -1060,6 +1060,8 @@ def main() -> int:
     ap.add_argument("--only", action="append", default=[], metavar="MODEL",
                     help="restrict to these model keys (e.g. gemma-4-31b). Repeatable")
     args = ap.parse_args()
+    global CHANCE_RULE
+    CHANCE_RULE = args.chance_rule
     if args.only:
         unknown = set(args.only) - {k for k, _, _ in MODELS}
         if unknown:
