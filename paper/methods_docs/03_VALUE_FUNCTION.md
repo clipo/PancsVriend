@@ -48,7 +48,8 @@ The extractor evaluates the sum directly:
   mass down to a floor of 1e-7 and depth 8; mass outside the returned top-64
   or below the floor accumulates in `mass_bound`. The largest `mass_bound` in
   any of the 9 × 540 cells is 1.2e-7, so the tables are exact to ~1e-7.
-- **Cost.** 2–3 requests per cell (≈250 per scenario, ≈1,500 per model),
+- **Cost.** 1.8–2.8 requests per cell on average (≈165–250 per scenario,
+  ≈990–1,500 per model; the upper ends are Hermes),
   issued strictly one at a time (04 §4).
 
 Nothing is read from the sampled tables: scenarios come from
@@ -74,9 +75,10 @@ needs no sampling campaign.
   and every state's top-n table.
 - `validation_data/` — the checks of §4.
 
-The nine tables extracted on 2026-09-05/06 still carry informational
+The tables extracted on 2026-09-05/06 still carry informational
 `p_move_sampled` / `ci95_sampled` slots from the retired route; nothing reads
-them.
+them. The race tables (corrected 'white family' label, extracted 2026-11-16,
+promoted 2026-11-17) have no such slots.
 
 ## 3. Composition-level lookup, and why
 
@@ -103,13 +105,13 @@ not been recomputed on the exact tables; recompute before citing.)
 The exact table is a computation, so the question is whether it predicts what
 the server actually samples.
 
-- **Sequential check (per extraction).** For 16–18 cells per model — the
-  least saturated ones, chosen from the exact surface, plus 4–6 saturated
-  controls — replies are sampled with the production payload, one request in
+- **Sequential check (per extraction).** For 12–18 cells per model —
+  unsaturated cells spaced over the P(MOVE) range of the exact surface, plus
+  4–6 saturated controls — replies are sampled with the production payload, one request in
   flight, and the sampled rate compared with the exact value, escalating
   borderline cells. In all nine models every checked cell's exact value lies
   inside the sampled 95% interval; the median absolute difference per model
-  is 0.001–0.015. Verdicts: `validation_data/validation_<label>.json`, cells
+  is 0.002–0.007. Verdicts: `validation_data/validation_<label>.json`, cells
   in `seqcheck_<label>.csv`.
 - **Sequential census (`value_functions/sampling/census.py`, `-vf-s`).** All
   540 cells × n = 100, one request in flight, under the model's pinned clock,
@@ -122,22 +124,26 @@ the server actually samples.
      of the census against the exact table (each cell's null is the exact
      value's mass-bound interval), against 10,000 censuses simulated from the
      exact table (fixed seed). PASS if p > 0.05. All nine models pass
-     (p = 0.27–0.94):
+     (p = 0.30–0.96; census with the race scenario re-drawn under the
+     corrected label on 2026-11-17/18, recomputed 2026-12-08):
 
      | Model | G | null mean | null 95th pct | p |
      |---|---|---|---|---|
-     | gemma-4-31B | 7.3 | 10.4 | 19.2 | 0.71 |
-     | qwen3.6-27B | 188.5 | 177.6 | 210.1 | 0.27 |
-     | llama-3.3-70B | 47.9 | 47.9 | 64.7 | 0.47 |
-     | hermes-4.3-36B | 144.1 | 149.2 | 179.1 | 0.59 |
-     | deepseek-v4-flash | 140.0 | 138.0 | 166.8 | 0.43 |
-     | mistral-small-4-119B | 40.0 | 40.0 | 55.9 | 0.46 |
-     | granite-4.2-30B | 28.7 | 37.2 | 52.8 | 0.84 |
-     | phi-4-14B | 28.8 | 41.0 | 56.6 | 0.94 |
-     | olmo-2-32B | 526.6 | 515.5 | 565.3 | 0.36 |
+     | gemma-4-31B | 7.0 | 8.4 | 16.4 | 0.57 |
+     | qwen3.6-27B | 182.0 | 174.9 | 206.4 | 0.34 |
+     | llama-3.3-70B | 47.6 | 46.9 | 63.5 | 0.44 |
+     | hermes-4.3-36B | 147.2 | 150.0 | 179.5 | 0.55 |
+     | deepseek-v4-flash | 131.1 | 123.7 | 150.7 | 0.30 |
+     | mistral-small-4-119B | 34.1 | 36.9 | 53.1 | 0.59 |
+     | granite-4.2-30B | 27.1 | 33.7 | 48.4 | 0.78 |
+     | phi-4-14B | 28.9 | 42.8 | 58.7 | 0.96 |
+     | olmo-2-32B | 530.0 | 517.0 | 566.7 | 0.33 |
 
      `value_functions/comparison/census_goodness_of_fit.py` writes
-     `experiments_with_llama_cpp/cross_model/census_goodness_of_fit.{csv,png}`;
+     `census_goodness_of_fit.{csv,png}` into the run root's `cross_model/`
+     (current copy: `experiments_with_llama_cpp/production_max_steps_10000_r2/cross_model/`;
+     the tracked copy in `experiments_with_llama_cpp/cross_model/` predates the
+     race re-draw);
      it is the `census_gof` stage of the orchestrated pipeline, regenerated
      after the cross-model stage. What it detects (measured on hermes): every
      interior cell off by 0.02 is caught 72% of the time, by 0.05 always; a
@@ -149,11 +155,14 @@ the server actually samples.
      census Wilson interval misses the exact value get ONE round of fresh,
      never-issued-seed draws (sized from the census for 80% power at an odds
      ratio of 2, 300–1,200 draws), tested on the fresh draws only (two-sided
-     exact binomial, Holm across the flagged cells). Result (September census):
-     72 flagged cells across the
-     nine models, **none disagrees**; most of the rest are near p = 0 or 1,
-     where 1,200 draws cannot resolve a doubling (labelled BEYOND_CAP —
-     unverified, not confirmed). Verdicts in
+     exact binomial, Holm across the flagged cells). Result (census with the
+     race scenario re-drawn 2026-11-18): 69 flagged cells across the nine
+     models; 31 consistent, 37 near p = 0 or 1, where 1,200 draws cannot
+     resolve a doubling (labelled BEYOND_CAP — unverified, not confirmed), and
+     one disagreement: Qwen, race, blue, 1 of 6 similar. That cell was
+     adjudicated with 2,000 pre-committed fresh draws: 736 MOVE (0.368) against
+     the exact 0.358, so the exact value stands
+     (`value_functions/results/sampled_small/adjudication/`). Verdicts in
      `seqcheck_plots/sanity_vs_exact_<label>.json` (`goodness_of_fit` and
      `sanity_check` blocks).
 
@@ -164,7 +173,9 @@ the server actually samples.
 - **Rank stability (`value_functions/comparison/vf_rank_stability.py
   --exact`).** Certifies each run's scenario ordering on the dissimilarity
   index. Exact tables carry no sampling error, so there is no multi-split
-  ruler; the 0.01 DI floor-tie exists only in this certification.
+  ruler. Since 2026-12-01 a pair is a FLOOR-TIE when |d| < 0.2 (`--tie-rule d`,
+  the default); the old 0.01 DI floor is opt-in (`--tie-rule floor`). The pair
+  test is a two-sided z at 2.5758 (α = 0.01) with no Holm step.
 
 ## 5. The retired sampled route
 

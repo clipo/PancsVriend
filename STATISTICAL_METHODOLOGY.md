@@ -8,32 +8,61 @@ The analysis compares dissimilarity index (DI) distributions across six scenario
 
 ## Primary Pairwise Comparison Method
 
-**Code:** `analysis_tools/ccs2026_presentation/compute_scenario_orderings.py`
+**Code:** `analysis_tools/paper/compute_scenario_orderings.py` (writes the paper's
+ordering table, `key_results_ordering.tex`; run it with
+`--experiments-dir <run root>`). `analysis_tools/ccs2026_presentation/` holds a
+byte-identical copy for the presentation's outputs; both run the paired test.
 
-### Test: Welch's Independent Samples t-test
+### Test: paired t-test on run-by-run differences (since 2026-11-27)
 
-Since runs are seeded independently (run_id is a seed, not a pairing), scenarios are compared using **independent samples t-tests** with Welch's correction (does not assume equal variances).
+Run k uses the same seed, and therefore starts from the same initial grid, in
+every scenario, so final DIs are correlated across scenarios within a model.
+Run k of one scenario is paired with run k of the other, and the test is a
+paired t-test on the per-run differences (Welch's unpaired t-test was used
+until 2026-11-27; it treated the runs as independent).
 
 ```python
-t_stat, p_value = stats.ttest_ind(values_a, values_b, equal_var=False)
+t_stat, p_value = stats.ttest_rel(values_a, values_b)    # aligned on run_id
 ```
+
+Before pairing, `paired_series()` checks that both scenarios hold the same run
+ids, each once, and that run k's initial-grid metrics (`initial_*` columns of
+the roll-up) are identical in both; it stops with an error otherwise.
+
+**Code:** `paired_series()` and `paired_ttest()`
 
 ### Multiple Comparison Correction: Holm-Bonferroni
 
-All pairwise comparisons within a model are corrected using the **Holm-Bonferroni method**, which controls the family-wise error rate while being less conservative than Bonferroni.
+p-values are Holm-corrected within each model over the pairs of the table
+being built:
 
-**Code:** `compute_scenario_orderings.py:128-148` (`holm_correction()` function)
+| Output | Scenarios | Pairs per model (Holm family) |
+|--------|-----------|-------------------------------|
+| `key_results_ordering.tex`, `ordering_3way.csv` (the paper's table) | Economic, Political, Racial | 3 |
+| `pairwise_tests_all.csv`, `ordering_6way.csv` | all six | 15 |
+| bump charts, per-model ranking tables | all six, each rank vs the next | 5 (adjacent) |
+| above random (`above_random.py`) | each scenario vs its initial grids | 6 |
+
+**Code:** `holm_correction()`, applied in `compute_all_pairwise_tests()`
+
+> **Open question for the co-authors (2026-12-08): the family size.** The paper's
+> table corrects over its 3 headline pairs, but the simulations cover all six
+> contexts (15 pairs). Which family the paper should report is not decided; the
+> code stays at 3 for the paper's table until it is.
 
 ### Effect Size: Cohen's d
 
-Cohen's d is computed using pooled standard deviation:
+Cohen's d is the gap divided by the pooled run-to-run standard deviation of
+the two scenarios' final values, not by the standard deviation of the paired
+differences (which would make negligible gaps look large for models whose runs
+barely depend on the scenario, such as Granite, Mistral and Phi):
 
 ```
 d = (mean_a - mean_b) / pooled_std
 pooled_std = sqrt(((n_a - 1) * std_a^2 + (n_b - 1) * std_b^2) / (n_a + n_b - 2))
 ```
 
-**Code:** `compute_scenario_orderings.py:108-112`
+**Code:** `paired_ttest()`
 
 ### Significance Classification
 
@@ -41,17 +70,30 @@ A comparison is classified as significant only if **both** criteria are met:
 
 | Criterion | Threshold |
 |-----------|-----------|
-| Statistical significance | p < 0.01 (Holm-corrected) |
+| Statistical significance | Holm-adjusted p < 0.01 |
 | Practical significance | \|Cohen's d\| >= 0.2 (small effect) |
 
 This dual requirement prevents trivial differences from being declared "significant" just because n is large.
 
 **Symbols used:**
-- `<` or `>`: Significant (p < 0.01 AND \|d\| >= 0.2)
-- `≤` or `≥`: Marginal (0.01 <= p < 0.05 AND \|d\| >= 0.2)
-- `≈`: Not significant (p >= 0.05 OR \|d\| < 0.2)
+- `<` or `>`: Significant (Holm p < 0.01 AND \|d\| >= 0.2)
+- `≈`: otherwise (Holm p >= 0.01 OR \|d\| < 0.2)
 
-**Code:** `compute_scenario_orderings.py:151-184` (`classify_comparison()` function)
+There is no "marginal" class (the `≤` / `≥` for 0.01 <= p < 0.05 was dropped
+2026-12-01). The same standard, Holm p < 0.01 AND \|d\| >= 0.2, is used for
+every comparison in the project: the bump charts (Holm over each model's 5
+adjacent ranks), the per-model ranking tables, rank-stability certification
+(FLOOR-TIE when \|d\| < 0.2; its pair test is an unadjusted two-sided z at
+α = 0.01, no Holm step) and "above random" (`above_random.py`: paired t
+of final vs the run's own initial grid, Holm over the model's 6 scenarios,
+d = mean change / pooled SD of final and initial values).
+
+The ordering table shows only adjacent pairs in mean order, so a significant
+non-adjacent pair (e.g. Granite, Political vs Racial, \|d\| = 0.21 on the
+10,000-step runs) does not appear in a row that reads all `≈`;
+`pairwise_tests_all.csv` lists every pair.
+
+**Code:** `classify_comparison()`, `build_ordering_string()`
 
 ## ANOVA Across Scenarios
 
@@ -86,14 +128,15 @@ For detailed experiment comparisons, a full statistical pipeline is available:
 ## Data Sources
 
 - **Per-run data:** `<run>/analysis/run_summary_by_run_all_scenarios.csv` (60,000 rows for 10,000 runs × 6 scenarios)
-- **Pairwise test results:** `analysis_tools/ccs2026_presentation/pairwise_tests_all.csv`
-- **Scenario orderings:** `analysis_tools/ccs2026_presentation/ordering_3way.csv`, `ordering_6way.csv`
+- **Pairwise test results:** `analysis_tools/paper/pairwise_tests_all.csv`
+- **Scenario orderings:** `analysis_tools/paper/ordering_3way.csv`, `ordering_6way.csv`
+- **Which runs:** `analysis_tools/paper/key_results_ordering_info.txt` (run root, test, date)
 
 ## Key Design Decisions
 
-1. **Why Welch's t-test?** Does not assume equal variances between scenarios, which is appropriate given different segregation dynamics across contexts.
+1. **Why a paired t-test?** Run k shares its seed and initial grid across scenarios, so the scenarios' final values are not independent samples; pairing removes the initial-grid variance the two scenarios share. (Welch's unpaired test, used until 2026-11-27, ignored that correlation.)
 
-2. **Why Holm-Bonferroni?** Controls FWER while being less conservative than Bonferroni, appropriate for the moderate number of comparisons (15 pairs for 6 scenarios).
+2. **Why Holm-Bonferroni?** Controls FWER while being less conservative than Bonferroni. The family is each model's pairs in the table being built: 3 pairs for the paper's Economic / Political / Racial table, 15 for the six-scenario table. Whether the paper should use 3 or 15 is open (see above).
 
 3. **Why require effect size?** With n=10,000 per group, even tiny differences achieve statistical significance. The \|d\| >= 0.2 threshold ensures only practically meaningful differences are reported.
 
@@ -103,4 +146,3 @@ For detailed experiment comparisons, a full statistical pipeline is available:
 
 - Cohen, J. (1988). Statistical Power Analysis for the Behavioral Sciences (2nd ed.)
 - Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian Journal of Statistics, 6(2), 65-70.
-- Welch, B. L. (1947). The generalization of "Student's" problem when several different population variances are involved. Biometrika, 34(1-2), 28-35.

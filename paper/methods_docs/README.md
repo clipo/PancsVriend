@@ -5,7 +5,8 @@ reproducibility detail, with pointers into the technical notes in
 `prompt_refinement/` and `value_functions/`.
 
 Last full revision: 2026-11-16 (exact log-probability tables, nine models,
-20×20 grid, pinned clocks). The previous revision (2026-09-07) described the
+20×20 grid, pinned clocks). Checked against the code and results 2026-12-08:
+10,000-step production runs, corrected race label, current significance rule. The previous revision (2026-09-07) described the
 sampled value functions, which are retired — see 03 §5.
 
 | doc | contents |
@@ -15,7 +16,7 @@ sampled value functions, which are retired — see 03 §5.
 | [03_VALUE_FUNCTION.md](03_VALUE_FUNCTION.md) | the exact choice function: what is computed, how it is validated, how the simulation uses it |
 | [04_INFRASTRUCTURE.md](04_INFRASTRUCTURE.md) | models and quantisations, serving stack, grammar, clock pin, batch-numerics artifact |
 | [05_REPRODUCIBILITY.md](05_REPRODUCIBILITY.md) | environment, commands, data locations, caveats registry |
-| [06_STATISTICAL_METHODOLOGY.md](06_STATISTICAL_METHODOLOGY.md) | pointer to the root `STATISTICAL_METHODOLOGY.md` (Welch t, Holm, Cohen's d floor) and the open points |
+| [06_STATISTICAL_METHODOLOGY.md](06_STATISTICAL_METHODOLOGY.md) | pointer to the root `STATISTICAL_METHODOLOGY.md` (paired t, Holm, Cohen's d floor) and the open points |
 | [VALUE_FUNCTION_SAMPLING_FOR_REVIEW.md](VALUE_FUNCTION_SAMPLING_FOR_REVIEW.md) | RETIRED: review note on the sample-size rule of the sampled route |
 
 ---
@@ -25,7 +26,7 @@ sampled value functions, which are retired — see 03 §5.
 **The question.** The Sakoda–Schelling model shows that mild individual
 preferences about neighbours can produce strong residential segregation. We
 ask: if the agents are a large language model making a housing decision —
-told it is, say, a *white middle class family* or a *low-income household* —
+told it is, say, a *white family* or a *low-income household* —
 how does the *social framing* of the same situation change the outcome, and
 does the ordering of segregation across framings match the ordering observed
 in US data (economic < political < racial)?
@@ -33,7 +34,7 @@ in US data (economic < political < racial)?
 **The world.** A 20×20 grid holds 160 agents of each of two types, with 80
 cells empty. Each step, every agent in turn (random order) looks at its
 up-to-8 immediate neighbours and decides to stay or to move to a random empty
-cell. A run ends after 5 consecutive steps with no move, or at 1,000 steps.
+cell. A run ends after 5 consecutive steps with no move, or at 10,000 steps.
 Six scenarios dress the same two types in different identities: two neutral
 colour pairs (red/blue, green/yellow), race, ethnicity, income and politics.
 Each model × scenario is simulated 10,000 times.
@@ -79,7 +80,9 @@ Gemma 4 31B, Hermes 4.3 36B, Granite 4.2 30B, Mistral Small 4 119B and Phi 4
    the answer, so the simulation looks up the full (n_similar, n_occupied)
    composition, never a ratio ([03](03_VALUE_FUNCTION.md) §3).
 
-**Results** live in the paper and are regenerated from
-`experiments_with_llama_cpp/cross_model/` (bump and level charts, test
-tables) and `analysis_tools/ccs2026_presentation/` (the paper's ordering
-table and figures); this folder documents method only.
+**Results** live in the paper and are regenerated from the 10,000-step runs in
+`experiments_with_llama_cpp/production_max_steps_10000_r2/` (its `cross_model/`,
+`bump_charts/` and `convergence_plots/`) by the scripts in `analysis_tools/paper/`
+(ordering table, sorted plots, all-models figure; each takes
+`--experiments-dir`). The tracked `experiments_with_llama_cpp/cross_model/`
+holds the earlier 1,000-step runs. This folder documents method only.

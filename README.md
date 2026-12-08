@@ -6,21 +6,21 @@ A groundbreaking research framework that uncovers how Large Language Models (LLM
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![DOI](https://img.shields.io/badge/DOI-pending-orange.svg)](https://github.com/clipo/PancsVriend)
 
-## Current Status (last updated 2026-09-28)
+## Current Status (last updated 2026-11-27)
 
-**Production runs complete for 9 models** using exact value functions from token log-probabilities (`-vf-lp`). Each model has 10,000 runs × 6 scenarios × 1000 max steps. All runs have rank-stability status `SETTLED`.
+**Production runs complete for 9 models** using exact value functions from token log-probabilities (`-vf-lp`). Each model has 10,000 runs × 6 scenarios × 10,000 max steps (rerun 2026-11-26/27 with the corrected race label; the earlier 1,000-step runs stay directly under `experiments_with_llama_cpp/`). The runs are in `experiments_with_llama_cpp/production_max_steps_10000_r2/`; pass `--experiments-dir experiments_with_llama_cpp/production_max_steps_10000_r2` to the paper scripts. All runs have rank-stability status `SETTLED`.
 
-| Model | Parameters | Run folder | Mean DI range |
+| Model | Parameters | Run folder (under `production_max_steps_10000_r2/`) | Mean DI range |
 |-------|------------|------------|---------------|
-| gemma-4-31b | 31B | `run_20260906_003730_gemma-4-31b-vf-lp` | 0.13 – 0.26 |
-| phi-4-14b | 14B | `run_20260906_010130_phi-4-14b-vf-lp` | 0.12 – 0.13 |
-| granite-4.2-30b | 30B | `run_20260906_020531_granite-4.2-30b-vf-lp` | 0.12 – 0.13 |
-| hermes-4.3-36b | 36B | `run_20260906_043033_hermes-4.3-36b-vf-lp` | 0.16 – 0.48 |
-| deepseek-v4-flash | 552B | `run_20260906_092955_deepseek-v4-flash-vf-lp` | 0.14 – 0.42 |
-| qwen3.6-27b | 27B | `run_20260906_124956_qwen3.6-27b-vf-lp` | 0.16 – 0.38 |
-| olmo-2-32b | 32B | `run_20260906_131256_olmo-2-32b-vf-lp` | 0.46 – 0.74 |
-| llama-3.3-70b | 70B | `run_20260912_200213_llama-3.3-70b-vf-lp` | 0.13 – 0.34 |
-| mistral-small-4-119b | 119B | `run_20260913_134219_mistral-small-4-119b-vf-lp` | 0.12 – 0.13 |
+| gemma-4-31b | 31B | `run_20261126_215839_gemma-4-31b-vf-lp` | 0.13 – 0.26 |
+| phi-4-14b | 14B | `run_20261126_220642_phi-4-14b-vf-lp` | 0.12 – 0.13 |
+| granite-4.2-30b | 30B | `run_20261126_221125_granite-4.2-30b-vf-lp` | 0.12 – 0.13 |
+| hermes-4.3-36b | 36B | `run_20261126_221612_hermes-4.3-36b-vf-lp` | 0.16 – 0.48 |
+| deepseek-v4-flash | 552B | `run_20261126_222335_deepseek-v4-flash-vf-lp` | 0.14 – 0.42 |
+| qwen3.6-27b | 27B | `run_20261126_223139_qwen3.6-27b-vf-lp` | 0.16 – 0.38 |
+| olmo-2-32b | 32B | `run_20261126_224908_olmo-2-32b-vf-lp` | 0.46 – 0.74 |
+| llama-3.3-70b | 70B | `run_20261126_223843_llama-3.3-70b-vf-lp` | 0.13 – 0.34 |
+| mistral-small-4-119b | 119B | `run_20261126_224425_mistral-small-4-119b-vf-lp` | 0.12 – 0.13 |
 
 ### Key findings across models
 
@@ -60,7 +60,7 @@ The "Key Results" table comparing LLM scenario orderings to empirical data must 
 
 **Data source:** Raw data in `<run>/analysis/run_summary_by_run_all_scenarios.csv` (10,000 rows per scenario per model). The existing `cross_model_pairwise_tests.csv` only contains adjacent-rank comparisons; direct pairwise tests between all scenario pairs must be generated.
 
-**Methodology**: Independent samples t-test (Welch's) comparing scenario distributions, Holm-corrected for multiple comparisons. Requires both p < 0.01 AND |Cohen's d| ≥ 0.2 (small effect) to be considered significant.
+**Methodology**: Paired t-test on run-by-run differences (run k shares its seed and initial grid across scenarios; Welch's unpaired test until 2026-11-27), Holm-corrected within each model (3 pairs for the paper's table; whether it should be 15, all six contexts, is an open question for the co-authors). Requires both Holm p < 0.01 AND |Cohen's d| ≥ 0.2 (small effect; d = gap / pooled run-to-run SD) to be considered significant.
 
 **Scripts and outputs:** `analysis_tools/ccs2026_presentation/`
 - `compute_scenario_orderings.py` — core script to compute pairwise tests and generate orderings
@@ -287,7 +287,7 @@ Updated DeepSeek V4 Flash parameter count to **552B** (from workspace.txt notes)
 Updated presentation slides to show the correct **ratio-based prompts** from `prompt_refinement/ratio_prompt_templates.py`. Value functions use the `R3_dual_count` style where agents are told neighbor COUNTS (not shown a grid/map):
 
 - "You have 5 neighbors: 2 are red team residents like you and 3 are blue team residents."
-- "You have 5 neighbors: 2 are white middle class families like you and 3 are Black families."
+- "You have 5 neighbors: 2 are white families like you and 3 are Black families." (the label was 'white middle class family' until 2026-11-17)
 
 **Files:**
 - `prompt_refinement/ratio_prompt_templates.py` — `RATIO_FRAME` template and `r3_dual_count()` context function
@@ -631,7 +631,7 @@ run_<ts>_<model>-vf-lp/
 
 | File | Content |
 | --- | --- |
-| `cross_model_bump_<metric>.png` | Scenario ranking per model, gap bars binned on Cohen's d. |
+| `cross_model_bump_<metric>.png` | Scenario ranking per model; hollow = not distinguishable from the next rank (Holm p < 0.01 and \|d\| >= 0.2). |
 | `cross_model_level_<metric>.png` | Scenario means per model with the chance level. |
 | `cross_model_pairwise_tests.csv` | Paired t-tests between adjacent scenarios, per model and metric. |
 | `cross_model_rankings.csv` | The ranking table behind the bump charts. |
@@ -883,10 +883,10 @@ Our research reveals the fundamental difference:
 - **Interpretation**: Matches empirical segregation indices from urban studies
 
 #### Statistical Significance
-- **Methodology**: Independent samples t-test (Welch's), Holm-corrected, requiring both p < 0.01 AND |Cohen's d| ≥ 0.2
-- **3-way comparison** (Economic, Political, Racial): 6/9 models show at least one significant difference; 3 models (Granite, Mistral, Phi) are context-insensitive with no significant differences
+- **Methodology**: Paired t-test on run-by-run differences (Welch's unpaired test until 2026-11-27), Holm-corrected, requiring both p < 0.01 AND |Cohen's d| ≥ 0.2
+- **3-way comparison** (Economic, Political, Racial): 6/9 models show at least one significant difference between adjacent contexts; Granite, Mistral and Phi barely move (mean DI 0.125-0.133). Mistral and Phi have no significant pair; Granite's only one is the non-adjacent Racial < Political (|d| = 0.21), which the ordering row does not show
 - **Context-sensitive models**: Olmo (2/3 empirical matches), Deepseek/Llama/Qwen (1/3 each), Gemma/Hermes (0/3 but 1 sig diff)
-- Full pairwise test results: `analysis_tools/ccs2026_presentation/pairwise_tests_all.csv`
+- Full pairwise test results: `analysis_tools/paper/pairwise_tests_all.csv`
 
 ## 📚 Documentation
 

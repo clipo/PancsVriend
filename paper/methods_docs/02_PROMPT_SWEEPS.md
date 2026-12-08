@@ -42,7 +42,9 @@ Every candidate was measured on four arms: raw `/v1/completions` vs
 reasoning-capable templates run with `--reasoning off`), each with and
 without the MOVE/STAY GBNF grammar. Three findings fixed the protocol:
 
-- **Grammar**: 0 unparseable replies in 473,625 grammar samples, and
+- **Grammar**: 0 misparses in 473,625 grammar samples (272 bad parses,
+  0.057%, all on `/completions` and all `max_tokens` truncation;
+  `prompt_refinement/NOTES.md`), and
   structural immunity to *silent* misparse (truncated enumerations, embedded
   keywords) that biases plain-arm rates upward — `GRAMMAR_GBNF_NOTES.md`.
 - **Chat**: every model answers voluntarily on chat (0.0% bad parses),
@@ -58,7 +60,7 @@ without the MOVE/STAY GBNF grammar. Three findings fixed the protocol:
 
 `prompt_refinement/ratio_prompt_templates.py` `RATIO_FRAME`, with the R3
 sentence as `{context}`. `{a_agent_type}` is the identity with its article
-("a red team resident", "a white middle class family"); the labels are the
+("a red team resident", "a white family"); the labels are the
 only thing that differs between scenarios (01 §4).
 
 ```
@@ -77,8 +79,7 @@ Your response:
 
 It is sent as the single user message of a chat request; the reply is
 constrained by the grammar in 04 §2. (The paper's Appendix A reproduces this
-prompt but ends the second paragraph "and comfort." — the served text is
-"and comfort level.")
+prompt, ending the second paragraph "and comfort level." as served.)
 
 ## 3. Headline findings
 

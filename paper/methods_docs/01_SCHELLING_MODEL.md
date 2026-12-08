@@ -33,7 +33,8 @@ A step is one full sweep: EVERY agent decides once per step (not one agent
 per step).
 
 **Stopping**: a run stops after `NO_MOVE_THRESHOLD` = 5 consecutive steps
-with zero moves, or at `max_steps` = 1000. The reported `convergence_step` is
+with zero moves, or at `max_steps` = 10,000 (1,000 until the 2026-11-26/27
+production rerun; raised because Olmo's index was still moving at 1,000). The reported `convergence_step` is
 the FIRST step of that zero-move window, so `final_step = convergence_step +
 4`. A run's **final** value of a metric is its value at `final_step`, the
 last step simulated — one rule for converged and capped runs alike (no
@@ -57,7 +58,7 @@ All seven are computed per step on the live grid by
 | metric | definition | neighbourhood |
 |---|---|---|
 | `clusters` | number of connected same-type components (flood fill) | 4-conn |
-| `switch_rate` | fraction of adjacent pairs with unlike types | 4-conn |
+| `switch_rate` | per agent with ≥ 2 occupied 4-neighbours: type changes between consecutive occupied neighbours (up, down, left, right order) / consecutive pairs, averaged | 4-conn |
 | `distance` | mean Manhattan distance from each agent to the nearest unlike agent | global |
 | `mix_deviation` | mean over agents of \|0.5 − like-share\| | 8-conn |
 | `share` | global like-neighbour share over all neighbour pairs | 8-conn |
@@ -73,7 +74,7 @@ cells), four 6×8 edges (48) and one 8×8 centre (64).
 
 The index is a property of the (data, partition) pair, so its floor moves
 with the grid. At 20×20 with 160 + 160 agents, random allocation scores
-**0.125 (sd 0.033; 5th–95th percentile 0.075–0.181; 20,000 draws)** and a
+**0.125 (sd 0.034; 5th–95th percentile 0.075–0.181; 20,000 draws)** and a
 two-cluster city with a randomly angled boundary scores 0.80 (sd 0.07),
 against a maximum of 1.0. At 10×10 the same quantities are 0.25 and 0.81:
 the random floor falls as 1/√(agents per tract) while the ceiling stays
@@ -88,22 +89,27 @@ distribution, and a scenario not significantly above its initial grids
 "shows no segregation". Every statement in the cross-model ranking table and
 bump charts is a **paired t-test** on per-run differences (final − initial
 for chance; final − final for two scenarios, paired by `run_id`),
-**Holm-corrected**, with no normality gate and no practical floor. At n =
-10,000 a DI gap of ~0.002 is significant, so effect size is reported
-alongside: bump-chart gap bars are binned on Cohen's d (mean gap / pooled SD
-of the two scenarios' final values; 0.2 / 0.5 / 0.8). Details:
+**Holm-corrected**, with no normality gate. At n = 10,000 a DI gap of
+~0.002 is significant, so since 2026-12-01 a difference also needs |Cohen's
+d| >= 0.2 (mean gap / pooled SD of the two groups' final values; for chance,
+of the final and initial values), with Holm p < 0.01. Details:
 `analysis_tools/analysis_guide.md` §7b.
 
 The paper's ordering table (`key_results_ordering.tex`) is produced by a
 different script, `analysis_tools/paper/compute_scenario_orderings.py` (identical copy in
 `analysis_tools/ccs2026_presentation/`),
-which uses **independent Welch t-tests**, Holm-corrected over the three
+which uses **paired t-tests on run-by-run differences** (since 2026-11-27;
+independent Welch t-tests before), Holm-corrected over the three
 headline pairs, AND an effect-size floor: `<` needs p < 0.01 and |Cohen's d|
-≥ 0.2, `≤` needs p < 0.05 and |d| ≥ 0.2, and `≈` is anything with |d| < 0.2
-or p ≥ 0.05. Every `≈` in the paper's table comes from the floor, so it is a
-judgment of practical equality, not a significance result. The full note is
-[06](06_STATISTICAL_METHODOLOGY.md). The two procedures should be reconciled
-before submission — see 05 caveat 6.
+≥ 0.2, and `≈` is anything with |d| < 0.2 or p ≥ 0.01. Nearly every `≈` in the
+paper's table comes from the floor, so it is a judgment of practical
+equality, not a significance result (the exception is Phi's Economic ≈
+Racial, Holm p = 0.07 and d = 0.000). The full note is
+[06](06_STATISTICAL_METHODOLOGY.md). Since 2026-12-01 both procedures use
+this standard; they differ only in the Holm family (3 or 15 pairs here,
+5 adjacent ranks in the bump charts).
+
+Open question for the co-authors (2026-12-08): the size of the Holm family. The paper's table corrects over its 3 headline pairs, but the simulations cover all six contexts (15 pairs); which family the paper should use is not decided, and the code is unchanged until it is.
 
 Caveat: the 4- vs 8-neighbourhood split between metrics is historical.
 
@@ -115,7 +121,7 @@ identity labels differ (red = type_a, blue = type_b):
 | scenario | type_a | type_b |
 |---|---|---|
 | baseline | red team resident | blue team resident |
-| race_white_black | white middle class family | Black family |
+| race_white_black | white family (was 'white middle class family' until 2026-11-17) | Black family |
 | ethnic_asian_hispanic | Asian American family | Hispanic/Latino family |
 | income_high_low | high-income household | low-income household |
 | political_liberal_conservative | politically liberal household | politically conservative household |
@@ -123,9 +129,9 @@ identity labels differ (red = type_a, blue = type_b):
 
 ## 5. Per-experiment outputs
 
-`<run_dir>/<experiment>/` holds `config.json` (full provenance, including the
-value-function file), `metrics_history.csv.gz` (row per run × step, all seven
-metrics) and `run_summary.csv` (`convergence_summary.csv` and `step_statistics.csv` were dropped on 2026-09-05 as re-derivable from these two)
+`<run_dir>/experiments/<experiment>/` holds `config.json` (full provenance, including the
+value-function file), `metrics_history.parquet` (`.csv.gz` before 2026-11-24;
+row per run × step, all seven metrics) and `run_summary.csv` (`convergence_summary.csv` and `step_statistics.csv` were dropped on 2026-09-05 as re-derivable from these two)
 (one row per run: convergence step plus every metric at the final step), and
 the run record — per-step decision counts and one grid frame per step, or one
 record and frame per agent decision for live-LLM runs, which is where the raw
@@ -134,6 +140,6 @@ returns the same per-step tables for either format.
 
 Caveat (historical; the file has not been written since 2026-09-05): `step_statistics.csv` pools per-step survivors — runs stop writing
 rows once converged — so it is survivor-biased at late steps. Trajectory
-analyses use `metrics_history.csv.gz` with forward-fill
+analyses use `metrics_history` with forward-fill
 (`analysis_tools/plot_style.step_stats_forward_filled`), which is the honest
 continuation because a converged run's grid is frozen.

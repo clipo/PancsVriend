@@ -13,7 +13,7 @@ number in the paper.
 
 | paper name | gguf file | quantisation | reasoning flag | pinned clock |
 |---|---|---|---|---|
-| Olmo 2 32B | `OLMo-2-0325-32B-Instruct-Q8_0.gguf` | Q8_0 | — | (date-free template) |
+| Olmo 2 32B | `OLMo-2-0325-32B-Instruct-Q8_0.gguf` | Q8_0 | — | (date-free template; served under the llama pin) |
 | DeepSeek V4 Flash | `DeepSeek-V4-Flash-UD-IQ3_XXS-0000{1..4}-of-00004.gguf` | IQ3_XXS | off | (date-free) |
 | Llama 3.3 70B | `Llama-3.3-70B-Instruct-Q4_K_M.gguf` | Q4_K_M | off | **2024-07-26** |
 | Qwen 3.6 27B | `Qwen3.6-27B-Q5_K_M.gguf` | Q5_K_M | off | (date-free) |
@@ -58,7 +58,8 @@ stay   ::= [Ss] [Tt] [Aa] [Yy]
 ```
 
 In the sweeps this
-gave 0 unparseable replies in 473,625 samples. The measurement is therefore a
+gave 0 misparses in 473,625 samples (272 bad parses, 0.057%, all
+`max_tokens` truncation on `/completions`; none on chat). The measurement is therefore a
 forced choice: the model cannot refuse, hedge or explain, and reasoning is
 off. Caveats (per-token renormalisation is not conditioning on
 grammaticality; models that will not answer unconstrained) are in
@@ -82,7 +83,9 @@ in it. The other seven templates print no date (verified bit-identical with
 and without the pin). Extraction, the census and escalation all run under
 the same pin; traces record `server_env` and `rendered_probe_prompt`. The
 Llama and Mistral tables in the paper are the post-pin extractions (runs of
-2026-09-12 and 2026-09-13). Details: `LLAMA_CPP_SERVING_NOTES.md` §6.
+2026-09-12 and 2026-09-13; their race tables 2026-11-16, under the same pins).
+The seven date-free models are served under the llama pin too, for uniformity
+(`serving.py`; no effect on their prompts). Details: `LLAMA_CPP_SERVING_NOTES.md` §6.
 
 ## 4. Batch-numerics artifact (found 2026-09-05)
 

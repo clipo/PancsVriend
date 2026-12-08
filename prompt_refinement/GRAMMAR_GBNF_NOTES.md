@@ -30,8 +30,9 @@ halting generation at the keyword.
 ## 2. What it provides
 
 1. **Parseability by construction.** The reply cannot be anything but
-   MOVE/STAY(+whitespace). Measured: **0 bad parses in 473,625 grammar-arm
-   samples** across all sweeps, vs up to 59% bad on plain arms for some
+   MOVE/STAY(+whitespace). Measured: **0 misparses in 473,625 grammar-arm
+   samples** across all sweeps (272 bad parses, 0.057%, all `max_tokens`
+   truncation on `/completions`; NOTES.md 2026-08-21), vs up to 59% bad on plain arms for some
    models (see NOTES.md "Prefer GRAMMAR arms").
 2. **Structural immunity to SILENT misparse.** The plain-endpoint substring
    parser can record a wrong-but-confident decision (truncated enumeration
