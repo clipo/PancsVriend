@@ -3,10 +3,11 @@
 Generate convergence pattern plots for presentation or paper.
 
 Modifications from original:
-1. Shorter labels (Color(GvY), Economic, etc.)
+1. Shorter labels (Color (G/Y), Economic, etc.)
 2. No "active runs" strip at bottom (cleaner for slides)
 3. Highest DI scenarios drawn last (visible on top)
 4. Economic, Political, Racial labels in boldface
+5. A log-step-axis copy of each plot (<model>_convergence_log.png)
 
 Outputs to target folder (pres: pics/, paper: figs/)
 
@@ -56,8 +57,11 @@ TARGET_HOSTNAME = "ECON-0FM96LD-L"
 
 # Short labels - bold for the 3 empirical comparison scenarios
 SCENARIO_SHORT_LABELS = {
-    'baseline': 'Color(RvB)',
-    'green_yellow': 'Color(GvY)',
+    # same wording as the all-models figure (generate_segregation_by_context_all_models.py);
+    # the 10k roll-ups key the red/blue control as 'llm_baseline', so both keys map
+    'baseline': 'Color (R/B)',
+    'llm_baseline': 'Color (R/B)',
+    'green_yellow': 'Color (G/Y)',
     'race_white_black': r'$\bf{Racial}$',
     'ethnic_asian_hispanic': 'Ethnic',
     'income_high_low': r'$\bf{Economic}$',
@@ -67,6 +71,7 @@ SCENARIO_SHORT_LABELS = {
 # Colors for scenarios
 SCENARIO_COLORS = {
     'baseline': '#7f7f7f',           # gray
+    'llm_baseline': '#7f7f7f',       # gray (same control, 10k roll-up key)
     'green_yellow': '#2ca02c',       # green
     'race_white_black': '#d62728',   # red
     'ethnic_asian_hispanic': '#ff7f0e',  # orange
@@ -176,8 +181,11 @@ def _step_stats_forward_filled_loop(df: pd.DataFrame, metric: str):
     return pd.Series(means, index=steps), pd.Series(cis, index=steps)
 
 
-def generate_convergence_plot(model: str, run_dir: str, output_path: Path) -> bool:
-    """Generate a clean convergence plot for one model."""
+def generate_convergence_plot(model: str, run_dir: str, output_path: Path,
+                              log_path: Path = None) -> bool:
+    """Generate a clean convergence plot for one model. With log_path, also save
+    the same figure with a symmetric-log step axis (linear from 0 to 1, log above),
+    so models that settle in tens of steps stay readable on a 10,000-step axis."""
     df = load_dissimilarity_by_step(run_dir)
     if df.empty:
         print(f"  WARNING: No dissimilarity_by_step data for {model}")
@@ -247,6 +255,11 @@ def generate_convergence_plot(model: str, run_dir: str, output_path: Path) -> bo
 
     plt.tight_layout()
     plt.savefig(output_path, dpi=300, bbox_inches='tight')
+    if log_path is not None:
+        ax.set_xscale('symlog', linthresh=1)  # step 0 (the initial grid) stays on the axis
+        ax.set_xlim(left=0)
+        ax.set_xlabel('Simulation Step (log scale)')
+        plt.savefig(log_path, dpi=300, bbox_inches='tight')
     plt.close()
 
     return True
@@ -302,10 +315,12 @@ def main():
         short_name = model.split('-')[0]
 
         output_path = output_dir / f"{short_name}_convergence_clean.png"
+        log_path = output_dir / f"{short_name}_convergence_log.png"
 
-        if generate_convergence_plot(model, run_dir, output_path):
+        if generate_convergence_plot(model, run_dir, output_path, log_path):
             generated.append((model, short_name, output_path))
-            print(f"   Generated: {short_name}_convergence_clean.png")
+            generated.append((model, short_name, log_path))
+            print(f"   Generated: {short_name}_convergence_clean.png and _convergence_log.png")
 
     print(f"\n   Generated {len(generated)} plots in {output_dir}")
 
@@ -333,7 +348,7 @@ def main():
         print(f"\n3. Deploying to {target_desc} folder...")
         deploy_dir.mkdir(parents=True, exist_ok=True)
         for model, short_name, src_path in generated:
-            dst_path = deploy_dir / f"{short_name}_convergence_clean.png"
+            dst_path = deploy_dir / src_path.name
             shutil.copy2(src_path, dst_path)
             print(f"   Copied: {dst_path.name}")
         print(f"\nDone! Deployed to {deploy_dir}")

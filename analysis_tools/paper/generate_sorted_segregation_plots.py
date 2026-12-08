@@ -17,6 +17,7 @@ Usage:
 import argparse
 import shutil
 import socket
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -53,8 +54,11 @@ TARGET_HOSTNAME = "ECON-0FM96LD-L"
 
 # Short labels - bold for the 3 empirical comparison scenarios
 SCENARIO_SHORT_LABELS = {
-    'baseline': 'Color(RvB)',
-    'green_yellow': 'Color(GvY)',
+    # same wording as the all-models figure (generate_segregation_by_context_all_models.py);
+    # the 10k roll-ups key the red/blue control as 'llm_baseline', so both keys map
+    'baseline': 'Color (R/B)',
+    'llm_baseline': 'Color (R/B)',
+    'green_yellow': 'Color (G/Y)',
     'race_white_black': r'$\bf{Racial}$',
     'ethnic_asian_hispanic': 'Ethnic',
     'income_high_low': r'$\bf{Economic}$',
@@ -64,6 +68,7 @@ SCENARIO_SHORT_LABELS = {
 # Colors for scenarios (consistent with original)
 SCENARIO_COLORS = {
     'baseline': '#7f7f7f',           # gray
+    'llm_baseline': '#7f7f7f',       # gray (same control, 10k roll-up key)
     'green_yellow': '#2ca02c',       # green
     'race_white_black': '#d62728',   # red
     'ethnic_asian_hispanic': '#ff7f0e',  # orange
@@ -80,23 +85,27 @@ def load_model_data(run_dir: str) -> pd.DataFrame:
     return pd.DataFrame()
 
 
+_CHANCE_CACHE = {}
+
+
 def get_chance_level(run_dir: str) -> float:
-    """Get the random-allocation baseline DI for this run's grid configuration."""
-    import json
-    config_path = EXPERIMENTS_DIR / run_dir / "run_config_effective.yaml"
+    """Mean DI under random placement for this run's board: computed by
+    DissimilarityIndex.random_baseline (Monte Carlo, 20,000 shuffled grids,
+    seed 0) for the grid size and agent counts in the run's experiment
+    config.json files (above_random.board_from_configs; the default board if
+    none can be read). 20x20 with 160 + 160 agents: 0.12542.
 
-    # Default for 20x20 grid with 160+160 agents
-    # Pre-computed: random_baseline(20, 160, 160)['mean'] ≈ 0.106
-    default_chance = 0.106
+    (Until 2026-11-27 this returned a hard-coded 0.106, which was not
+    random_baseline's value for any board the runs used.)"""
+    sys.path.insert(0, str(PROJECT_ROOT))
+    from DissimilarityIndex import random_baseline
+    from above_random import board_from_configs
 
-    try:
-        import yaml
-        with open(config_path) as f:
-            config = yaml.safe_load(f)
-        # Could extract grid params and compute exactly, but default is fine
-        return default_chance
-    except:
-        return default_chance
+    board = board_from_configs(sorted((EXPERIMENTS_DIR / run_dir).glob("experiments/*/config.json")))
+    key = (int(board["grid_size"]), int(board["num_type_a"]), int(board["num_type_b"]))
+    if key not in _CHANCE_CACHE:
+        _CHANCE_CACHE[key] = float(random_baseline(*key)["mean"])
+    return _CHANCE_CACHE[key]
 
 
 def generate_sorted_plot(model: str, run_dir: str, output_path: Path) -> bool:
