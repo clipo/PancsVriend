@@ -73,6 +73,10 @@ import run_files
 # the old raw-p stars.
 CHANCE_RULE = "holm_d"
 
+# The steps that only draw figures from tables earlier steps wrote (--plots-only).
+PLOT_STEPS = ("convergence_patterns_and_speed", "per_metric_panels",
+              "segregation_metrics_comparison")
+
 
 def run_all_analyses(
     recompute: bool = True,
@@ -82,8 +86,12 @@ def run_all_analyses(
     output_folder: Union[str, Path] = "reports",
     llm_model: Optional[str] = None,
     force: bool = False,
+    plots_only: bool = False,
 ):
     """Run the suite of analysis scripts in a recommended order.
+
+    plots_only: run only the figure steps (PLOT_STEPS), reading the tables a
+    full pass already wrote, e.g. to restyle the plots of finished runs.
 
     recompute: verify each selected experiment's stored metrics_history
     against its step logs first and rebuild only the runs that disagree
@@ -218,6 +226,8 @@ def run_all_analyses(
         _il.reload(mod)  # executes on import; reload to regenerate per-model outputs
     steps.append(("segregation_metrics_comparison", _run_segregation_metrics_comparison, {}))
 
+    if plots_only:
+        steps = [step for step in steps if step[0] in PLOT_STEPS]
     return _execute_steps(steps, verbose=verbose)
 
 
@@ -362,6 +372,9 @@ def _parse_args_and_run():
     p.add_argument('--llm-model', type=str, default=None, help='Filter experiments to a specific LLM model name.')
     p.add_argument('--manifest-file', type=str, default=None, help='Use an explicit simulation run manifest JSON to select experiments for analysis.')
     p.add_argument('--quiet', action='store_true', help='Suppress verbose step output.')
+    p.add_argument('--plots-only', action='store_true',
+                   help='Redraw the figures only (%s) from the tables already in the output '
+                        'folder; no table or experiment-list file is rewritten.' % ', '.join(PLOT_STEPS))
     p.add_argument('--chance-rule', choices=['holm_d', 'uncorrected'], default='holm_d',
                    help="Above-random rule in the ranking tables: holm_d = paired t vs the initial "
                         "grids (Holm) AND d >= 0.2 vs random placement (default, 2026-11-27); "
@@ -370,6 +383,8 @@ def _parse_args_and_run():
     global CHANCE_RULE
     CHANCE_RULE = args.chance_rule
 
+    if args.plots_only and not args.manifest_file:
+        p.error("--plots-only needs --manifest-file (it redraws one finished run's figures)")
     if args.manifest_file and args.llm_model and args.llm_model.strip().lower() == "all":
         p.error("--manifest-file cannot be combined with --llm-model all")
 
@@ -389,20 +404,21 @@ def _parse_args_and_run():
             args.llm_model or manifest_meta.get("llm_model"),
         )
         _update_scenarios_for_run(selected)
-        _write_experiment_list_report(
-            Path(output_folder),
-            args.llm_model or str(manifest_meta.get("llm_model") or "manifest"),
-            matching,
-            selected,
-            unused,
-        )
-        _write_manifest_experiment_details_report(
-            reports_dir=Path(output_folder),
-            llm_model=args.llm_model or str(manifest_meta.get("llm_model") or "manifest"),
-            selected=selected,
-            manifest_meta=manifest_meta,
-            manifest_payload=manifest_payload,
-        )
+        if not args.plots_only:
+            _write_experiment_list_report(
+                Path(output_folder),
+                args.llm_model or str(manifest_meta.get("llm_model") or "manifest"),
+                matching,
+                selected,
+                unused,
+            )
+            _write_manifest_experiment_details_report(
+                reports_dir=Path(output_folder),
+                llm_model=args.llm_model or str(manifest_meta.get("llm_model") or "manifest"),
+                selected=selected,
+                manifest_meta=manifest_meta,
+                manifest_payload=manifest_payload,
+            )
         _apply_scenarios_to_plot()
         run_all_analyses(
             recompute=not args.no_recompute,
@@ -412,6 +428,7 @@ def _parse_args_and_run():
             verbose=not args.quiet,
             output_folder=output_folder,
             llm_model=args.llm_model or str(manifest_meta.get("llm_model") or "manifest"),
+            plots_only=args.plots_only,
         )
         return
 

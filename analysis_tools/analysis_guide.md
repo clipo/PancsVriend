@@ -131,6 +131,13 @@ convergence curves, whose x-axis starts at step 0). The convergence-speed bars
 (steps to 90% of each run's final value) are labelled diagnostics: they are not
 the paper's convergence measure.
 
+**Redrawing figures only.** `--plots-only` (with `--manifest-file`) reruns just
+the three figure steps (convergence_patterns_and_speed, per_metric_panels,
+segregation_metrics_comparison) from the tables already in the output folder,
+rewriting no table. Run it from the run folder with `PYTHONPATH` at the repo
+root, as the pipeline does; the new PNGs land next to the tables, so move them
+into `plots/` afterwards.
+
 Two pipeline stages that run AFTER this script also write into the run
 folder: rank stability (`analysis/rank_stability/`, `vf_rank_stability.py
 --exact`: is the DI ordering of the scenarios SETTLED?) and the cross-model
