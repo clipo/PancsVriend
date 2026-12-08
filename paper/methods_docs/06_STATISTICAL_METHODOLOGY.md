@@ -22,4 +22,14 @@ earlier Welch outputs are in `_welch_outputs_before_2026-11-27/` there).
 > keep the |d| >= 0.2 rule as a stated judgment call, and how to describe
 > Granite / Mistral / Phi.
 >
+> **2026-12-08 (user decision): DI's size floor is one agent's move.** For the
+> dissimilarity index, '<' / solid / above random now need a gap (or mean
+> change) of at least 1/160 = 0.00625 instead of |d| >= 0.2: a move changes D
+> by exactly 0 or 1/160 at every state (two tract terms change by ±1/160 each;
+> verified by enumerating every move on random and converged grids), so a gap
+> below 1/160 is less than one agent's move per run. d = 0.2 was 0.0067 to
+> 0.021 in D depending on the model's run-to-run spread. The other six
+> metrics keep |d| >= 0.2 (`above_random.size_ok`). The change is one commit;
+> reverting it restores |d| >= 0.2 for D.
+>
 > Open question for the co-authors (2026-12-08): the size of the Holm family. The paper's table corrects over its 3 headline pairs, but the simulations cover all six contexts (15 pairs); which family the paper should use is not decided, and the code is unchanged until it is.

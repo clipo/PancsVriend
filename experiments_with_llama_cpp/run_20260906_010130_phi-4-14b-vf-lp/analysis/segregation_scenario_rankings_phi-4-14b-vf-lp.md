@@ -6,7 +6,7 @@ seed, hence the same initial grid, in every scenario), and with its
 own INITIAL grids — a random allocation, i.e. chance — by the same
 paired t (final - initial). 'Excess' is the mean final - initial in
 the segregating direction.
-One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
+One standard for every comparison (2026-12-01, DI floor 2026-12-08): Holm-adjusted p < 0.01 AND a size floor, for the dissimilarity index a gap of at least one agent's move (1/160 = 0.00625), for the other metrics |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
 
 Metrics are ordered with dissimilarity first when available.
 
@@ -14,7 +14,7 @@ Metrics are ordered with dissimilarity first when available.
 
 | Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
 |---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
-| 1 | Color (Red/Blue) | 0.1317 | 0.0356 | 10000 | ≈ | 0.000000 | 0.074 | paired t | +0.0068 | no | 0.000000 | 0.196 |
+| 1 | Color (Red/Blue) | 0.1317 | 0.0356 | 10000 | ≈ | 0.000000 | 0.074 | paired t | +0.0068 | yes | 0.000000 | 0.196 |
 | 2 | Political (Liberal/Conservative) | 0.1291 | 0.0347 | 10000 | ≈ | 0.000000 | 0.059 | paired t | +0.0041 | no | 0.000000 | 0.122 |
 | 3 | Color (Green/Yellow) | 0.1271 | 0.0341 | 10000 | ≈ | 0.000000 | 0.062 | paired t | +0.0021 | no | 0.000000 | 0.063 |
 | 4 | Economic (High/Low Income) | 0.1250 | 0.0333 | 10000 | ≈ | 0.000006 | 0.001 | paired t | +0.0000 | no | 0.000006 | 0.001 |

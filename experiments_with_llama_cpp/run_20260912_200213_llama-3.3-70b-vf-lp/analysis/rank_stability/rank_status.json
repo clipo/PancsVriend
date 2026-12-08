@@ -35,7 +35,7 @@
   "draws": 20000,
   "floor_ratio": 0.3,
   "rule": "holm_d",
-  "rule_text": "above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND Cohen's d (mean change over the pooled SD of final and initial values) >= 0.2",
+  "rule_text": "above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND mean change >= one agent's move (1/160)",
   "chance_di": 0.1254171875,
   "chance_sd": 0.03341776513048351,
   "level_floor": 0.01,
@@ -526,8 +526,8 @@
  ],
  "decision": {
   "counts": {
-   "CERTIFIED": 3,
-   "FLOOR-TIE": 2
+   "CERTIFIED": 4,
+   "FLOOR-TIE": 1
   },
   "n_pairs": 5,
   "fixable": [],
@@ -536,8 +536,8 @@
  },
  "all_metrics": {
   "counts": {
-   "CERTIFIED": 31,
-   "FLOOR-TIE": 4
+   "CERTIFIED": 32,
+   "FLOOR-TIE": 3
   },
   "n_pairs": 35,
   "fixable": [],

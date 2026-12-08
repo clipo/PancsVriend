@@ -1,5 +1,5 @@
 llm_model,metric,scenario,scenario_label,rank,mean_value,std_value,n_runs,significant_vs_next,p_value_vs_next,p_holm_vs_next,d_vs_next,test_vs_next,excess_vs_chance,significant_vs_chance,p_value_vs_chance,p_holm_vs_chance,d_vs_random,above_random,chance_rule
-phi-4-14b-vf-lp,dissimilarity_index,llm_baseline,Color (Red/Blue),1,0.131703,0.035556,10000,≈,0.0,0.0,0.0744,paired t,0.006758,no,0.0,0.0,0.1961,False,holm_d
+phi-4-14b-vf-lp,dissimilarity_index,llm_baseline,Color (Red/Blue),1,0.131703,0.035556,10000,≈,0.0,0.0,0.0744,paired t,0.006758,yes,0.0,0.0,0.1961,True,holm_d
 phi-4-14b-vf-lp,dissimilarity_index,political_liberal_conservative,Political (Liberal/Conservative),2,0.129087,0.034736,10000,≈,0.0,0.0,0.0591,paired t,0.004142,no,0.0,0.0,0.1217,False,holm_d
 phi-4-14b-vf-lp,dissimilarity_index,green_yellow,Color (Green/Yellow),3,0.127056,0.034058,10000,≈,0.0,0.0,0.0619,paired t,0.002111,no,0.0,0.0,0.0627,False,holm_d
 phi-4-14b-vf-lp,dissimilarity_index,income_high_low,Economic (High/Low Income),4,0.124968,0.033343,10000,≈,3e-06,6e-06,0.0007,paired t,2.4e-05,no,2e-06,6e-06,0.0007,False,holm_d

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Pairs that an ordering row hides: two contexts that differ by the paper's
-standard (Holm p < 0.01 and |d| >= 0.2) but sit at the ends of a chain of
+standard (Holm p < 0.01 and a DI gap of at least one agent's move, 1/160;
+|d| >= 0.2 before 2026-12-08) but sit at the ends of a chain of
 '≈' in the row, so the row reads them as equal.
 
 The ordering table prints only adjacent pairs in mean order, e.g. Granite's
@@ -109,7 +110,7 @@ def main():
             if hide:
                 hidden.append((a, b, d))
     axm.set_xticks([]); axm.set_yticks([])
-    axm.set_title("every pair: green = different (Holm p < 0.01 and |d| ≥ 0.2), grey = ≈,\n"
+    axm.set_title("every pair: green = different (Holm p < 0.01 and |gap| ≥ 1/160), grey = ≈,\n"
                   "red outline = different, yet only ≈ links join them in the row", fontsize=9)
     for sp in axm.spines.values():
         sp.set_visible(False)

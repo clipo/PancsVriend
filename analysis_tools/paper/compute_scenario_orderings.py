@@ -21,7 +21,8 @@ Methodology (paired since 2026-11-27; Welch's unpaired t-test before):
   make near-identical scenarios of models whose runs barely depend on the
   scenario look large).
 - Classification (2026-12-01, one standard everywhere): '<' if Holm p < 0.01
-  and |d| >= 0.2; '≈' otherwise. (Until 2026-12-01 a marginal '≤' covered
+  and the mean DI gap is at least one agent's move, 1/160 = 0.00625 (user
+  decision 2026-12-08; |d| >= 0.2 before, d is still reported); '≈' otherwise. (Until 2026-12-01 a marginal '≤' covered
   0.01 <= p < 0.05; no pair ever got it, and it was dropped.)
 
 Outputs:
@@ -45,12 +46,12 @@ EXPERIMENTS_DIR = PROJECT_ROOT / "experiments_with_llama_cpp"
 CROSS_MODEL_SOURCES = EXPERIMENTS_DIR / "cross_model" / "cross_model_vf-lp_sources.csv"
 
 # Significance thresholds
-P_SIGNIFICANT = 0.01  # '<' needs Holm p < 0.01 (and |d| >= MIN_COHENS_D); Dr. Duus's cutoff, kept 2026-12-01
+P_SIGNIFICANT = 0.01  # '<' needs Holm p < 0.01 (and |gap| >= MIN_DI_GAP); Dr. Duus's cutoff, kept 2026-12-01
 
-# Effect size threshold: minimum Cohen's d to be considered practically significant
-# Cohen's d thresholds: 0.2 = small, 0.5 = medium, 0.8 = large
-# We require at least a small effect (|d| >= 0.2) to be considered meaningful
-MIN_COHENS_D = 0.2
+# Practical size (user decision 2026-12-08): a DI gap of at least one agent's
+# move. A move shifts DI by exactly 0 or 1/160 on the 20x20 / 160+160 board
+# (above_random.di_one_move). Until 2026-12-08 this was |Cohen's d| >= 0.2.
+MIN_DI_GAP = 1 / 160
 
 # Scenario mappings for 3-way comparison
 SCENARIO_3WAY = {
@@ -199,13 +200,13 @@ def holm_correction(p_values):
 def classify_comparison(p_holm, mean_a, mean_b, cohens_d):
     """
     Classify a comparison: '<' / '>' when the Holm-adjusted p is below
-    P_SIGNIFICANT (0.01) AND |Cohen's d| >= MIN_COHENS_D (0.2); '≈' otherwise.
+    P_SIGNIFICANT (0.01) AND |mean_a - mean_b| >= MIN_DI_GAP (1/160); '≈' otherwise.
 
     Returns (symbol, direction): direction 1 if a < b, -1 if a > b, 0 if '≈'.
     The effect-size condition stops trivial differences from being declared
     different just because n is large.
     """
-    if abs(cohens_d) < MIN_COHENS_D or not p_holm < P_SIGNIFICANT:
+    if abs(mean_a - mean_b) < MIN_DI_GAP - 1e-12 or not p_holm < P_SIGNIFICANT:
         return '≈', 0
     return ('<', 1) if mean_a < mean_b else ('>', -1)
 
@@ -300,15 +301,9 @@ def build_ordering_string(pairwise_df, model, scenarios, display_names):
             symbol = '?'
         else:
             row = row.iloc[0]
-            p_holm = row['p_holm']
-            cohens_d = abs(row['cohens_d'])
-
-            # Check both statistical AND practical significance
-            # Require |Cohen's d| >= 0.2 (small effect) to be meaningful
-            if cohens_d < MIN_COHENS_D or not p_holm < P_SIGNIFICANT:
-                symbol = '≈'
-            else:
-                symbol = '<'
+            # statistical AND practical significance (classify_comparison); low < high here
+            verdict = classify_comparison(row['p_holm'], row['mean_a'], row['mean_b'], row['cohens_d'])
+            symbol = '≈' if verdict[0] == '≈' else '<'
 
         parts.append(f" {symbol} ")
         parts.append(display_names[sorted_scenarios[i + 1]])
@@ -681,7 +676,7 @@ def main():
         f.write(f"Source: {Path(__file__).resolve().relative_to(PROJECT_ROOT.resolve())}\n")
         f.write(f"Runs: {EXPERIMENTS_DIR}\n")
         f.write(f"Test: paired t on run-by-run differences, Holm within model, "
-                f"'<' needs Holm p < {P_SIGNIFICANT} and |d| >= {MIN_COHENS_D}\n")
+                f"'<' needs Holm p < {P_SIGNIFICANT} and |DI gap| >= 1/160 (one agent's move)\n")
         f.write(f"Generated: {timestamp}\n")
     print(f"   Saved: {info_path}")
 

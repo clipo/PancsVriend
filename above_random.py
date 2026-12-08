@@ -1,4 +1,4 @@
-"""The one rule for "above random" (user decisions 2026-11-27, 2026-12-01).
+"""The one rule for "above random" (user decisions 2026-11-27, 2026-12-01, 2026-12-08).
 
 A scenario is ABOVE RANDOM on a metric only if both hold:
 
@@ -7,13 +7,17 @@ A scenario is ABOVE RANDOM on a metric only if both hold:
      Holm-corrected over the scenarios of the model, gives
      p_Holm < ALPHA (0.01) with the mean change in the segregating
      direction > 0.
-  2. Cohen's d >= MIN_D (0.2), computed exactly as between two scenarios
+  2. A practical size, the same as between two scenarios (size_ok). For
+     the DISSIMILARITY INDEX (2026-12-08): mean change >= one agent's move,
+     1/160 = 0.00625 on the 20x20 / 160+160 board (di_one_move). For the
+     other metrics: Cohen's d >= MIN_D (0.2), computed exactly as between two scenarios
      (2026-12-01): the mean change over the pooled run-to-run SD of the two
      groups compared, here the final values and the initial (random) values,
          d = direction * (mean final - mean initial)
              / sqrt((SD(final)^2 + SD(initial)^2) / 2).
      Until 2026-12-01 d used the random-placement level instead,
-     (mean final - c0) / sigma0 (d_kind="random_sd").
+     (mean final - c0) / sigma0 (d_kind="random_sd"); until 2026-12-08 DI
+     used d >= 0.2 too (revert that commit to restore it).
 
 Otherwise the scenario is NOT above random ("at chance").
 
@@ -22,7 +26,7 @@ anything meaningful (Mistral's racial scenario, 0.0003 DI above its initial
 grids, gets p_Holm ~ 1e-36: about 5% of one agent's tract move per run), and
 the effect size alone ignores whether the gap is distinguishable from run
 noise. Requiring both matches the scenario-ordering table of the paper
-(analysis_tools/paper/compute_scenario_orderings.py: Holm p and |d| >= 0.2).
+(analysis_tools/paper/compute_scenario_orderings.py: Holm p and size_ok).
 
 This replaces three earlier rules, kept reachable through `rule`:
   "holm"         test only (Rule A: cross_model_vf_comparison.chance_test)
@@ -41,7 +45,7 @@ import numpy as np
 from scipy import stats
 
 ALPHA = 0.01           # Dr. Duus's cutoff from the ordering table, used everywhere (2026-12-01)
-MIN_D = 0.2
+MIN_D = 0.2            # size floor for every metric EXCEPT DI (see di_one_move)
 RULES = ("holm_d", "holm", "floor", "uncorrected")
 DEFAULT_RULE = "holm_d"
 DI_FLOOR = 0.01            # Rule B's DI floor (user decision 2026-09-05)
@@ -83,6 +87,29 @@ def chance_reference(metric, board=None):
             m = metric_null(board)["metrics"][metric]
             _REF_CACHE[key] = (float(m["mean"]), float(m["sd"]))
     return _REF_CACHE[key]
+
+
+def di_one_move(board=None):
+    """DI's size floor (user decision 2026-12-08): one agent's move, 1/160 on
+    the 20x20 / 160+160 board.
+
+    D = 0.5 * sum_i |a_i/A - b_i/B| has only two terms touched by a move
+    (source and destination tract), each changing by +-1/A for a type-A
+    mover, so with A = B a move shifts D by exactly 0 or 1/A -- at every
+    state, random or converged (checked by enumerating every agent x empty
+    cell on random and final grids of the 10,000-step runs). 1/min(A, B) is
+    the largest one-move shift for either group.
+    """
+    board = dict(board or DEFAULT_BOARD)
+    return 1.0 / min(int(board["num_type_a"]), int(board["num_type_b"]))
+
+
+def size_ok(metric, gap, d, board=None):
+    """The practical-size half of the standard: a DI gap of at least one
+    agent's move (di_one_move); |Cohen's d| >= MIN_D for the other metrics."""
+    if metric == "dissimilarity_index":
+        return bool(abs(gap) >= di_one_move(board) - 1e-12)   # gaps land on multiples of 1/(160 n)
+    return bool(abs(d) >= MIN_D)
 
 
 def board_from_configs(config_paths):
@@ -162,11 +189,14 @@ def classify(pairs, metric, board=None, rule=DEFAULT_RULE, alpha=ALPHA, min_d=MI
         has_test = sc in testable
         rec["passes_test"] = bool(has_test and rec["p_holm"] < alpha and rec["change"] > 0)
         rec["passes_d"] = bool(rec["cohen_d"] >= min_d)
+        # the size half of holm_d: DI uses one agent's move (2026-12-08), others d
+        rec["passes_size"] = (bool(has_test and rec["change"] >= di_one_move(board) - 1e-12)
+                              if metric == "dissimilarity_index" else rec["passes_d"])
         rec["passes_floor"] = bool(rec["excess_vs_chance"] >= floor)
         rec["passes_uncorrected"] = bool(has_test and rec["p_raw"] < alpha and rec["change"] > 0)
         if rule != "floor" and not has_test:
             raise ValueError(f"{sc}: rule {rule!r} needs each run's initial value")
-        rec["above_random"] = {"holm_d": rec["passes_test"] and rec["passes_d"],
+        rec["above_random"] = {"holm_d": rec["passes_test"] and rec["passes_size"],
                                "holm": rec["passes_test"],
                                "floor": rec["passes_floor"],
                                "uncorrected": rec["passes_uncorrected"]}[rule]
@@ -176,10 +206,10 @@ def classify(pairs, metric, board=None, rule=DEFAULT_RULE, alpha=ALPHA, min_d=MI
 def describe(rule=DEFAULT_RULE, metric="dissimilarity_index", board=None):
     """One line naming the rule, for figure footnotes and notes files."""
     if rule == "holm_d":
-        c0, sd0 = chance_reference(metric, board)
+        size = ("mean change >= one agent's move (1/160)" if metric == "dissimilarity_index" else
+                f"Cohen's d (mean change over the pooled SD of final and initial values) >= {MIN_D}")
         return (f"above random = paired t of final vs the run's own initial grid, Holm over the "
-                f"model's scenarios, p < {ALPHA}, AND Cohen's d (mean change over the pooled SD of "
-                f"final and initial values) >= {MIN_D}")
+                f"model's scenarios, p < {ALPHA}, AND {size}")
     return {"holm": "above random = paired t vs initial grid, Holm, p < 0.05 (old Rule A)",
             "floor": "above random = mean - chance >= floor (old Rule B)",
             "uncorrected": "above random = paired t vs initial grid, p < 0.05, no Holm (old Rule C)"}[rule]

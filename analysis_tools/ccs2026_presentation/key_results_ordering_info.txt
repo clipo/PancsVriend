@@ -1,4 +1,4 @@
 Source: analysis_tools/ccs2026_presentation/compute_scenario_orderings.py
 Runs: /srv/shared/schelling/PancsVriend/experiments_with_llama_cpp
-Test: paired t on run-by-run differences, Holm within model, '<' needs Holm p < 0.01 and |d| >= 0.2
-Generated: 2026-12-01 09:03:31
+Test: paired t on run-by-run differences, Holm within model, '<' needs Holm p < 0.01 and |DI gap| >= 1/160 (one agent's move)
+Generated: 2026-12-08 14:48:18

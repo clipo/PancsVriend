@@ -16,12 +16,13 @@ names, paper model names, DI labels):
   * HOLLOW marker: the scenario is not distinguishable from the next rank
     down -- paired t-test on the per-run differences (run k shares its seed
     and initial grid across scenarios), Holm-corrected over the model's five
-    adjacent pairs, fails p < 0.01 or has |Cohen's d| < 0.2 (2026-12-01).
+    adjacent pairs, fails p < 0.01 or has a gap below one agent's move,
+    1/160 DI (2026-12-08; |Cohen's d| < 0.2 from 2026-12-01).
     An "≈" sits on that rung.
   * CENTRE DOT: the scenario is not above random (above_random.py): it fails
     the paired t of final vs initial DI (Holm over the model's six scenarios,
-    p < 0.01) or has |d| < 0.2, d = mean change / pooled SD of final and
-    initial DI. It does not segregate, so its rank is not a finding.
+    p < 0.01) or its mean change is below one agent's move, 1/160 DI. It
+    does not segregate, so its rank is not a finding.
 
 Usage:
     python generate_bump_charts.py --experiments-dir <run root> [--output-dir DIR]
@@ -192,13 +193,13 @@ def draw(table, models, scenarios, out_png, title_note, empirical=False):
     ]
     labels = ["distinguishable from the next rank down",
               "≈ not distinguishable from the next rank down",
-              "centre dot: not above random (paired t vs initial grid, Holm p < 0.01, and |d| ≥ 0.2)"]
+              "centre dot: not above random (paired t vs initial grid, Holm p < 0.01, and change ≥ 1/160)"]
     ax.legend(handles=handles, labels=labels, handler_map={tuple: HandlerTuple(ndivide=1, pad=0)},
               loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3, frameon=False, fontsize=9.5)
     fig.text(0.5, 0.005,
              "Test: paired t-test on run-by-run differences (run k has the same seed and initial grid in every "
              "scenario), Holm over each model's 5 adjacent pairs; a rank is distinguishable only if Holm p < 0.01 "
-             "and |Cohen's d| ≥ 0.2 (the cross-model stage's rank_and_test). Labels: mean final DI."
+             "and the gap is at least one agent's move, 1/160 (the cross-model stage's rank_and_test). Labels: mean final DI."
              + ("\nEmpirical: mean county DI, census tracts (White–Black 2010 Census; Democrat–Republican, Brown et al. 2025; "
                 "<\\$30k vs ≥\\$75k, 2008–12 ACS); the paper benchmarks only these three contexts." if empirical else ""),
              ha="center", fontsize=8.5, color="#444444")

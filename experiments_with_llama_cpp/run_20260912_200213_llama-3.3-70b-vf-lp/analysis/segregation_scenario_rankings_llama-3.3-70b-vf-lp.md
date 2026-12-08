@@ -6,7 +6,7 @@ seed, hence the same initial grid, in every scenario), and with its
 own INITIAL grids — a random allocation, i.e. chance — by the same
 paired t (final - initial). 'Excess' is the mean final - initial in
 the segregating direction.
-One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
+One standard for every comparison (2026-12-01, DI floor 2026-12-08): Holm-adjusted p < 0.01 AND a size floor, for the dissimilarity index a gap of at least one agent's move (1/160 = 0.00625), for the other metrics |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
 
 Metrics are ordered with dissimilarity first when available.
 
@@ -14,7 +14,7 @@ Metrics are ordered with dissimilarity first when available.
 
 | Rank | Scenario | Mean | Std dev | Runs | vs next | Holm p vs next | d vs next | Test | Excess vs chance | Above random | Holm p vs chance | d vs random |
 |---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
-| 1 | Color (Red/Blue) | 0.3423 | 0.0855 | 10000 | ≈ | 0.000000 | 0.190 | paired t | +0.2173 | yes | 0.000000 | 3.348 |
+| 1 | Color (Red/Blue) | 0.3423 | 0.0855 | 10000 | < | 0.000000 | 0.190 | paired t | +0.2173 | yes | 0.000000 | 3.348 |
 | 2 | Political (Liberal/Conservative) | 0.3263 | 0.0825 | 10000 | < | 0.000000 | 0.327 | paired t | +0.2013 | yes | 0.000000 | 3.199 |
 | 3 | Economic (High/Low Income) | 0.2998 | 0.0794 | 10000 | < | 0.000000 | 1.884 | paired t | +0.1748 | yes | 0.000000 | 2.870 |
 | 4 | Color (Green/Yellow) | 0.1757 | 0.0486 | 10000 | < | 0.000000 | 0.846 | paired t | +0.0508 | yes | 0.000000 | 1.219 |

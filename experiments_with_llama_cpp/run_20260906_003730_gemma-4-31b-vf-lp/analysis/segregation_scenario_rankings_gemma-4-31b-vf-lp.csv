@@ -1,7 +1,7 @@
 llm_model,metric,scenario,scenario_label,rank,mean_value,std_value,n_runs,significant_vs_next,p_value_vs_next,p_holm_vs_next,d_vs_next,test_vs_next,excess_vs_chance,significant_vs_chance,p_value_vs_chance,p_holm_vs_chance,d_vs_random,above_random,chance_rule
 gemma-4-31b-vf-lp,dissimilarity_index,green_yellow,Color (Green/Yellow),1,0.255709,0.069105,10000,<,0.0,0.0,0.5916,paired t,0.130765,yes,0.0,0.0,2.4104,True,holm_d
-gemma-4-31b-vf-lp,dissimilarity_index,income_high_low,Economic (High/Low Income),2,0.218121,0.057431,10000,≈,0.0,0.0,0.1691,paired t,0.093177,yes,0.0,0.0,1.9845,True,holm_d
-gemma-4-31b-vf-lp,dissimilarity_index,political_liberal_conservative,Political (Liberal/Conservative),3,0.208404,0.057485,10000,≈,0.0,0.0,0.1569,paired t,0.08346,yes,0.0,0.0,1.7763,True,holm_d
+gemma-4-31b-vf-lp,dissimilarity_index,income_high_low,Economic (High/Low Income),2,0.218121,0.057431,10000,<,0.0,0.0,0.1691,paired t,0.093177,yes,0.0,0.0,1.9845,True,holm_d
+gemma-4-31b-vf-lp,dissimilarity_index,political_liberal_conservative,Political (Liberal/Conservative),3,0.208404,0.057485,10000,<,0.0,0.0,0.1569,paired t,0.08346,yes,0.0,0.0,1.7763,True,holm_d
 gemma-4-31b-vf-lp,dissimilarity_index,llm_baseline,Color (Red/Blue),4,0.199658,0.053912,10000,<,0.0,0.0,1.4167,paired t,0.074714,yes,0.0,0.0,1.6671,True,holm_d
 gemma-4-31b-vf-lp,dissimilarity_index,race_white_black,Racial (White/Black),5,0.134569,0.036264,10000,≈,0.0,0.0,0.132,paired t,0.009625,yes,0.0,0.0,0.2764,True,holm_d
 gemma-4-31b-vf-lp,dissimilarity_index,ethnic_asian_hispanic,Ethnic (Asian/Hispanic),6,0.129877,0.034844,10000,,,,,,0.004933,no,0.0,0.0,0.1447,False,holm_d

@@ -42,7 +42,9 @@ no-movement stop rule is settled and stays as it is.
 - [ ] **2. Significance testing.** Paired vs Welch, Holm over 3 or 15 context
   pairs, keep or drop the d >= 0.2 cutoff. **By Dec 1.** (2026-11-27: script and
   methods paragraph switched to paired t, Holm over 3 pairs; the d >= 0.2 cutoff
-  is kept and still open with co-authors.)
+  is kept and still open with co-authors. 2026-12-08, user decision: for DI
+  the d cutoff is replaced by one agent's move, |gap| >= 1/160; the other
+  metrics keep d >= 0.2.)
   - [ ] **OPEN, for the collaborators: Holm family size.** The paper's table
     corrects over its 3 headline pairs (Economic, Political, Racial), but the
     simulations cover all six contexts (15 pairs). Decide which family the

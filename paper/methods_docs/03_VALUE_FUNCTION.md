@@ -173,8 +173,9 @@ the server actually samples.
 - **Rank stability (`value_functions/comparison/vf_rank_stability.py
   --exact`).** Certifies each run's scenario ordering on the dissimilarity
   index. Exact tables carry no sampling error, so there is no multi-split
-  ruler. Since 2026-12-01 a pair is a FLOOR-TIE when |d| < 0.2 (`--tie-rule d`,
-  the default); the old 0.01 DI floor is opt-in (`--tie-rule floor`). The pair
+  ruler. A pair is a FLOOR-TIE when its DI gap is below one agent's move,
+  1/160 (2026-12-08; |d| < 0.2 from 2026-12-01; `--tie-rule d`, the default);
+  the old 0.01 DI floor is opt-in (`--tie-rule floor`). The pair
   test is a two-sided z at 2.5758 (α = 0.01) with no Holm step.
 
 ## 5. The retired sampled route

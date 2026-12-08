@@ -57,12 +57,13 @@ and (c) smaller than the ruler is thick. That gives five terminal states:
               is above random only if (1) a paired t-test of each run's final
               value against the same run's initial grid (a random placement),
               Holm-corrected over the model's scenarios, gives p < 0.01 with
-              a positive mean change, AND (2) Cohen's d = (mean final - c0) /
-              sigma0 >= 0.2, with c0 and sigma0 the metric's mean and SD over
-              random placements (DI: c0 = 0.12542, sigma0 = 0.0334, so about
-              0.0067 DI above c0). The test alone flags a fraction of one
-              agent's move at n = 10,000; d alone ignores run noise; both
-              together match the paper's ordering table (Holm p, |d| >= 0.2).
+              a positive mean change, AND (2) the size floor of
+              above_random.size_ok: for DI a mean change of at least one
+              agent's move, 1/160 = 0.00625 (2026-12-08); for the other
+              metrics Cohen's d >= 0.2 (mean change / pooled SD of final and
+              initial values). The test alone flags a fraction of one
+              agent's move at n = 10,000; both together match the paper's
+              ordering table.
               A not-above-random scenario does not segregate, so a difference
               between two of them is not an ordering. Marked ° in the notes,
               listed in rank_status.json ("chance" block), di_levels.csv and
@@ -310,7 +311,8 @@ def chance_levels(gaps, board, gap_floor, floor_ratio=0.3, draws=20000,
 
     The verdict is above_random.classify (rule "holm_d", 2026-11-27): paired t
     of final vs the run's own initial grid, Holm over the model's scenarios,
-    p < 0.01 with a positive change, AND |d| >= 0.2 (pooled SD of final and initial).
+    p < 0.01 with a positive change, AND the size floor (DI: change >= 1/160;
+    others: d >= 0.2, pooled SD of final and initial).
     It needs per-run finals (production mode) and `initials`
     (initials_from_production). rule="floor", or reference mode (no per-run
     values), uses the old floor rule: not above random when mean - c0 < floor.
@@ -390,8 +392,10 @@ def classify(label, style, ms_dir, gaps, tie_mult, w_cur, price, gap_floor=0.01,
     alone (CERTIFIED / UNMEASURED / FLOOR-TIE / EXACT-TIE; never FIXABLE).
 
     tie_rule "d" (default since 2026-12-01, the standard used everywhere): a
-    pair is a FLOOR-TIE when |Cohen's d| < min_d (0.2), d = gap / pooled SD
-    of the two scenarios' per-run finals. tie_rule "floor": the fixed DI gap
+    pair is a FLOOR-TIE when it fails above_random.size_ok -- for DI a gap
+    below one agent's move, 1/160 (2026-12-08); for the other metrics
+    |Cohen's d| < min_d (0.2), d = gap / pooled SD of the two scenarios'
+    per-run finals. tie_rule "floor": the fixed DI gap
     floor (gap_floor, 0.01) used 2026-09-05 to 2026-12-01. Reference mode
     (no per-run values) always uses the floor."""
     dl = pd.read_csv(Path(ms_dir) / "vf_multisplit_deltas.csv") if ms_dir else None
@@ -456,8 +460,9 @@ def classify(label, style, ms_dir, gaps, tie_mult, w_cur, price, gap_floor=0.01,
                 cls, w_pair = "EXACT-TIE", None
             elif a in at_floor and b in at_floor:
                 cls, w_pair, reason = "FLOOR-TIE", None, "both at chance level"
-            elif use_d and cohen_d < min_d:
-                cls, w_pair, reason = "FLOOR-TIE", None, f"|d| below {min_d}"
+            elif use_d and not above_random.size_ok(m, g, cohen_d, (chance or {}).get("board")):
+                cls, w_pair, reason = "FLOOR-TIE", None, (
+                    "gap below one agent's move" if m == "dissimilarity_index" else f"|d| below {min_d}")
             elif not use_d and g < floor_m:
                 cls, w_pair, reason = "FLOOR-TIE", None, "gap below floor"
             elif s_obs <= 0:
@@ -521,8 +526,9 @@ def write_notes(path, label, tab, decision, src, ms_dir, ruler_scheme="unknown",
          f"- gaps: {src}", f"- ruler: {ms_dir}",
          f"- ruler rng_scheme: {ruler_scheme}",
          f"- decision metric(s): **{', '.join(decision)}** — only these trigger a top-up",
-         f"- ties: a pair is `≈` (FLOOR-TIE, never priced) when |Cohen's d| < 0.2 "
-         f"(gap / pooled SD of the two scenarios' finals; with --tie-rule floor: |gap| < {gap_floor} DI)"]
+         f"- ties: a pair is `≈` (FLOOR-TIE, never priced) when the DI gap is below one agent's "
+         f"move (1/160), or for the other metrics |Cohen's d| < 0.2 (gap / pooled SD of the two "
+         f"scenarios' finals); with --tie-rule floor: |gap| < {gap_floor} DI"]
     per = (chance or {}).get("metrics", {})
     if chance:
         b = chance["board"]
@@ -607,11 +613,11 @@ def main() -> int:
                          "metrics as a fraction of each metric's chance SD "
                          "(0.3 = 0.01 / 0.0334)")
     ap.add_argument("--tie-rule", choices=["d", "floor"], default="d",
-                    help="when a pair is a FLOOR-TIE: d = |Cohen's d| < 0.2 (default, the "
-                         "standard used everywhere since 2026-12-01); floor = |gap| < --gap-floor")
+                    help="when a pair is a FLOOR-TIE: d = the size floor used everywhere (default: DI "
+                         "gap < 1/160, other metrics |Cohen's d| < 0.2); floor = |gap| < --gap-floor")
     ap.add_argument("--chance-rule", choices=["holm_d", "floor"], default=above_random.DEFAULT_RULE,
                     help="above-random rule: holm_d = paired t vs the initial grid (Holm) AND "
-                         "d >= 0.2 vs random placement (default, 2026-11-27); floor = the "
+                         "the size floor (DI 1/160, others d >= 0.2) (default); floor = the "
                          "2026-09-05 rule (mean - chance < floor)")
     ap.add_argument("--null-draws", type=int, default=20000,
                     help="random-allocation grids for the chance level of "

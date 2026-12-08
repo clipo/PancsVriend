@@ -71,25 +71,38 @@ A comparison is classified as significant only if **both** criteria are met:
 | Criterion | Threshold |
 |-----------|-----------|
 | Statistical significance | Holm-adjusted p < 0.01 |
-| Practical significance | \|Cohen's d\| >= 0.2 (small effect) |
+| Practical significance | DI gap >= 1/160 = 0.00625, one agent's move (2026-12-08) |
 
 This dual requirement prevents trivial differences from being declared "significant" just because n is large.
 
+**Why one agent's move.** D = ½ Σᵢ |aᵢ/A − bᵢ/B| over the 9 tracts. A move
+touches only the source and destination tracts, and with A = B = 160 each of
+those two terms changes by exactly ±1/160, so one move changes D by exactly 0
+or 1/160, at every state (checked by enumerating every agent × empty-cell move
+on 20,000 random grids and on final grids of every model and context). The
+expected absolute shift of a random move is 0.48 × 1/160 = 0.0030 both at a
+random placement and at the converged finals; only the sign depends on the
+state. A gap below 1/160 is less than one agent's move per run. Until
+2026-12-08 the size floor was \|Cohen's d\| >= 0.2, which on these runs is
+0.0067 to 0.021 in D depending on the model's run-to-run spread; reverting
+that commit restores it. d is still computed and reported.
+
 **Symbols used:**
-- `<` or `>`: Significant (Holm p < 0.01 AND \|d\| >= 0.2)
-- `≈`: otherwise (Holm p >= 0.01 OR \|d\| < 0.2)
+- `<` or `>`: Significant (Holm p < 0.01 AND \|gap\| >= 1/160)
+- `≈`: otherwise (Holm p >= 0.01 OR \|gap\| < 1/160)
 
 There is no "marginal" class (the `≤` / `≥` for 0.01 <= p < 0.05 was dropped
-2026-12-01). The same standard, Holm p < 0.01 AND \|d\| >= 0.2, is used for
-every comparison in the project: the bump charts (Holm over each model's 5
-adjacent ranks), the per-model ranking tables, rank-stability certification
-(FLOOR-TIE when \|d\| < 0.2; its pair test is an unadjusted two-sided z at
-α = 0.01, no Holm step) and "above random" (`above_random.py`: paired t
-of final vs the run's own initial grid, Holm over the model's 6 scenarios,
-d = mean change / pooled SD of final and initial values).
+2026-12-01). The same standard is used for every DI comparison in the
+project: the bump charts (Holm over each model's 5 adjacent ranks), the
+per-model ranking tables, rank-stability certification (FLOOR-TIE when the
+gap is below 1/160; its pair test is an unadjusted two-sided z at α = 0.01,
+no Holm step) and "above random" (`above_random.py`: paired t of final vs the
+run's own initial grid, Holm over the model's 6 scenarios, mean change >=
+1/160). The other six metrics have no one-move value in their own units and
+keep \|d\| >= 0.2 (`above_random.size_ok`).
 
 The ordering table shows only adjacent pairs in mean order, so a significant
-non-adjacent pair (e.g. Granite, Political vs Racial, \|d\| = 0.21 on the
+non-adjacent pair (e.g. Granite, Political vs Racial, gap 0.0074 on the
 10,000-step runs) does not appear in a row that reads all `≈`;
 `pairwise_tests_all.csv` lists every pair.
 
@@ -138,7 +151,7 @@ For detailed experiment comparisons, a full statistical pipeline is available:
 
 2. **Why Holm-Bonferroni?** Controls FWER while being less conservative than Bonferroni. The family is each model's pairs in the table being built: 3 pairs for the paper's Economic / Political / Racial table, 15 for the six-scenario table. Whether the paper should use 3 or 15 is open (see above).
 
-3. **Why require effect size?** With n=10,000 per group, even tiny differences achieve statistical significance. The \|d\| >= 0.2 threshold ensures only practically meaningful differences are reported.
+3. **Why require a practical size?** With n=10,000 per group, even tiny differences achieve statistical significance (a few ten-thousandths of D). The one-agent-move floor (1/160) reports only gaps of at least one agent's move per run, in D's own units and the same for every model.
 
 4. **Why p < 0.01?** More stringent than the conventional 0.05, appropriate for a study with high statistical power and multiple models being compared.
 

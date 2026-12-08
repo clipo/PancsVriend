@@ -377,7 +377,7 @@ def _parse_args_and_run():
                         'folder; no table or experiment-list file is rewritten.' % ', '.join(PLOT_STEPS))
     p.add_argument('--chance-rule', choices=['holm_d', 'uncorrected'], default='holm_d',
                    help="Above-random rule in the ranking tables: holm_d = paired t vs the initial "
-                        "grids (Holm) AND d >= 0.2 vs random placement (default, 2026-11-27); "
+                        "grids (Holm) AND the size floor (DI 1/160, others d >= 0.2) (default); "
                         "uncorrected = the old raw-p stars.")
     args = p.parse_args()
     global CHANCE_RULE
@@ -549,8 +549,10 @@ def _write_single_model_scenario_ranking_table(
         "own INITIAL grids — a random allocation, i.e. chance — by the same",
         "paired t (final - initial). 'Excess' is the mean final - initial in",
         "the segregating direction.",
-        ("One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 "
-         "AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the "
+        ("One standard for every comparison (2026-12-01, DI floor 2026-12-08): "
+         "Holm-adjusted p < 0.01 AND a size floor, for the dissimilarity index a "
+         "gap of at least one agent's move (1/160 = 0.00625), for the other metrics "
+         "|Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the "
          "next-ranked one by that standard (Holm over the adjacent pairs; d = gap / "
          "pooled SD of the two scenarios' final values), else `≈`. 'Above random' "
          "applies it to final vs initial grids (Holm over the scenarios; d = mean "
@@ -592,8 +594,9 @@ def _write_single_model_scenario_ranking_table(
 
         # Each scenario vs the NEXT-ranked one (2026-12-01, the standard used
         # everywhere): paired t on run-matched differences, Holm over the
-        # adjacent pairs of this metric, '<' only if Holm p < 0.05 AND
-        # |Cohen's d| >= 0.2 (d = gap / pooled SD of the two final values).
+        # adjacent pairs of this metric, '<' only if Holm p < 0.01 AND the size
+        # floor holds (above_random.size_ok: DI gap >= 1/160 since 2026-12-08,
+        # else |Cohen's d| >= 0.2, d = gap / pooled SD of the two final values).
         next_stats = {}
         for i in range(len(ranking) - 1):
             (sa, va), (sb, vb) = ranking[i], ranking[i + 1]
@@ -611,7 +614,8 @@ def _write_single_model_scenario_ranking_table(
                 continue
             pooled = float(np.sqrt((np.var(va, ddof=1) + np.var(vb, ddof=1)) / 2))
             gap = float(np.mean(va) - np.mean(vb))
-            next_stats[i] = {"p_raw": pr, "test": test, "cohen_d": gap / pooled if pooled > 0 else 0.0}
+            next_stats[i] = {"p_raw": pr, "test": test, "gap": gap,
+                             "cohen_d": gap / pooled if pooled > 0 else 0.0}
         if next_stats:
             adj = above_random.holm([v["p_raw"] for v in next_stats.values()])
             for (i, v), pa in zip(next_stats.items(), adj):
@@ -654,8 +658,8 @@ def _write_single_model_scenario_ranking_table(
             if chance_rule == "uncorrected":           # the old raw-p stars
                 sig_marker = _stars(p_value) if p_value is not None else ""
             elif p_holm_next is not None:
-                sig_marker = "<" if (p_holm_next < above_random.ALPHA
-                                     and abs(d_next) >= above_random.MIN_D) else "≈"
+                sig_marker = "<" if (p_holm_next < above_random.ALPHA and above_random.size_ok(
+                    metric, nxt["gap"], d_next, board)) else "≈"
             else:
                 sig_marker = ""
 

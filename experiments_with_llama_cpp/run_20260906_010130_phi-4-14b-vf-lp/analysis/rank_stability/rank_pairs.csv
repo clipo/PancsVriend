@@ -29,7 +29,7 @@ ghetto_rate,political_liberal_conservative,green_yellow,1.280899999999999,0.0251
 ghetto_rate,green_yellow,income_high_low,1.1405000000000012,0.01932856265565118,59.00593956822485,True,1.19,0.2687538237397589,0.0,0.0,CERTIFIED,,
 ghetto_rate,income_high_low,race_white_black,0.013499999999998735,0.0017123282999532193,7.8840021509704385,True,1.19,0.003374530776700985,0.0,0.0,FLOOR-TIE,both at chance level,
 ghetto_rate,race_white_black,ethnic_asian_hispanic,0.000600000000000378,0.0006,1.0000000000006302,True,1.19,0.00015008958255870002,0.0,0.0,FLOOR-TIE,both at chance level,
-dissimilarity_index,baseline,political_liberal_conservative,0.0026156250000000103,0.00010543515361633097,24.807902395798976,True,0.01,0.07441661335956064,0.0,0.0,FLOOR-TIE,both at chance level,
+dissimilarity_index,baseline,political_liberal_conservative,0.0026156250000000103,0.00010543515361633097,24.807902395798976,True,0.01,0.07441661335956064,0.0,0.0,FLOOR-TIE,gap below one agent's move,
 dissimilarity_index,political_liberal_conservative,green_yellow,0.002031250000000012,7.409652571654306e-05,27.413566025626867,True,0.01,0.059050467089029085,0.0,0.0,FLOOR-TIE,both at chance level,
 dissimilarity_index,green_yellow,income_high_low,0.0020874999999999644,4.7578140915228024e-05,43.87519057794526,True,0.01,0.06193963305276947,0.0,0.0,FLOOR-TIE,both at chance level,
 dissimilarity_index,income_high_low,race_white_black,2.312499999999884e-05,4.876169207494137e-06,4.742452325989478,True,0.01,0.0006937012420035294,0.0,0.0,FLOOR-TIE,both at chance level,

@@ -16,7 +16,7 @@ sampled value functions, which are retired — see 03 §5.
 | [03_VALUE_FUNCTION.md](03_VALUE_FUNCTION.md) | the exact choice function: what is computed, how it is validated, how the simulation uses it |
 | [04_INFRASTRUCTURE.md](04_INFRASTRUCTURE.md) | models and quantisations, serving stack, grammar, clock pin, batch-numerics artifact |
 | [05_REPRODUCIBILITY.md](05_REPRODUCIBILITY.md) | environment, commands, data locations, caveats registry |
-| [06_STATISTICAL_METHODOLOGY.md](06_STATISTICAL_METHODOLOGY.md) | pointer to the root `STATISTICAL_METHODOLOGY.md` (paired t, Holm, Cohen's d floor) and the open points |
+| [06_STATISTICAL_METHODOLOGY.md](06_STATISTICAL_METHODOLOGY.md) | pointer to the root `STATISTICAL_METHODOLOGY.md` (paired t, Holm, one-agent-move floor for DI, Cohen's d for the other metrics) and the open points |
 | [VALUE_FUNCTION_SAMPLING_FOR_REVIEW.md](VALUE_FUNCTION_SAMPLING_FOR_REVIEW.md) | RETIRED: review note on the sample-size rule of the sampled route |
 
 ---

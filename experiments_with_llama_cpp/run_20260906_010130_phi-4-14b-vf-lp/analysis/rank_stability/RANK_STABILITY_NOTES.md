@@ -4,9 +4,9 @@
 - ruler: None
 - ruler rng_scheme: exact
 - decision metric(s): **dissimilarity_index** — only these trigger a top-up
-- ties: a pair is `≈` (FLOOR-TIE, never priced) when |Cohen's d| < 0.2 (gap / pooled SD of the two scenarios' finals; with --tie-rule floor: |gap| < 0.01 DI)
-- chance level on this board (20x20, 160+160; 20000 random allocations): DI 0.1254 (SD 0.033); DI not above random (no segregation): baseline, ethnic, green, income, politics, race
-- rule: above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND Cohen's d (mean change over the pooled SD of final and initial values) >= 0.2; the other metrics use the same rule with their own chance mean and SD, polarity-aware
+- ties: a pair is `≈` (FLOOR-TIE, never priced) when the DI gap is below one agent's move (1/160), or for the other metrics |Cohen's d| < 0.2 (gap / pooled SD of the two scenarios' finals); with --tie-rule floor: |gap| < 0.01 DI
+- chance level on this board (20x20, 160+160; 20000 random allocations): DI 0.1254 (SD 0.033); DI not above random (no segregation): ethnic, green, income, politics, race
+- rule: above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND mean change >= one agent's move (1/160); the other metrics use the same rule with their own chance mean and SD, polarity-aware
 
 Every chain reads MOST segregated first (clusters and switch_rate are sign-corrected: fewer clusters / lower switch rate = more segregated).
 
@@ -15,7 +15,7 @@ Legend: `>` certified · `?>` fixable (GPU top-up resolves) · `n>` needs more R
 ## dissimilarity_index  **(DECISION METRIC)**
 
 ```
-baseline° ≈ politics° ≈ green° ≈ income° ≈ race° = ethnic°
+baseline ≈ politics° ≈ green° ≈ income° ≈ race° = ethnic°
 ```
 counts: {'FLOOR-TIE': 4, 'EXACT-TIE': 1}
 
@@ -23,7 +23,7 @@ chance 0.1254 (SD 0.0334)
 
 | scenario | mean | SE | excess over chance | d vs random | Holm p vs initial | not above random |
 |---|---|---|---|---|---|---|
-| baseline | 0.1317 | 0.000356 | +0.006285 | 0.196 | 0 | ° |
+| baseline | 0.1317 | 0.000356 | +0.006285 | 0.196 | 0 |  |
 | politics | 0.1291 | 0.000347 | +0.00367 | 0.122 | 0 | ° |
 | green | 0.1271 | 0.000341 | +0.001638 | 0.0627 | 0 | ° |
 | income | 0.125 | 0.000333 | -0.0004491 | 0.000712 | 6.03e-06 | ° |

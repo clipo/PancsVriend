@@ -3,7 +3,7 @@ olmo-2-32b,Economic < Racial < Political,[0],1,2,2
 deepseek-v4-flash,Racial < Economic < Political,[1],1,1,2
 llama-3.3-70b,Racial < Economic < Political,[1],1,1,2
 qwen3.6-27b,Racial < Economic < Political,[1],1,1,2
-gemma-4-31b,Racial < Political ≈ Economic,[],0,0,1
+gemma-4-31b,Racial < Political < Economic,[],0,0,2
 hermes-4.3-36b,Racial < Political ≈ Economic,[],0,0,1
 granite-4.2-30b,Racial ≈ Economic ≈ Political,[],0,0,0
 mistral-small-4-119b,Racial ≈ Economic ≈ Political,[],0,0,0

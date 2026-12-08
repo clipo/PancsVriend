@@ -90,9 +90,12 @@ distribution, and a scenario not significantly above its initial grids
 bump charts is a **paired t-test** on per-run differences (final − initial
 for chance; final − final for two scenarios, paired by `run_id`),
 **Holm-corrected**, with no normality gate. At n = 10,000 a DI gap of
-~0.002 is significant, so since 2026-12-01 a difference also needs |Cohen's
-d| >= 0.2 (mean gap / pooled SD of the two groups' final values; for chance,
-of the final and initial values), with Holm p < 0.01. Details:
+~0.002 is significant, so a difference also needs a practical size, with
+Holm p < 0.01: for DI (since 2026-12-08) a gap of at least one agent's move,
+1/160 = 0.00625 (a move changes DI by exactly 0 or 1/160 at every state); for
+the other six metrics |Cohen's d| >= 0.2 (mean gap / pooled SD of the two
+groups' final values; for chance, of the final and initial values; DI used
+this too from 2026-12-01 to 2026-12-08). Details:
 `analysis_tools/analysis_guide.md` §7b.
 
 The paper's ordering table (`key_results_ordering.tex`) is produced by a
@@ -100,11 +103,12 @@ different script, `analysis_tools/paper/compute_scenario_orderings.py` (identica
 `analysis_tools/ccs2026_presentation/`),
 which uses **paired t-tests on run-by-run differences** (since 2026-11-27;
 independent Welch t-tests before), Holm-corrected over the three
-headline pairs, AND an effect-size floor: `<` needs p < 0.01 and |Cohen's d|
-≥ 0.2, and `≈` is anything with |d| < 0.2 or p ≥ 0.01. Nearly every `≈` in the
-paper's table comes from the floor, so it is a judgment of practical
-equality, not a significance result (the exception is Phi's Economic ≈
-Racial, Holm p = 0.07 and d = 0.000). The full note is
+headline pairs, AND a size floor: `<` needs p < 0.01 and a DI gap of at
+least one agent's move, 1/160 (2026-12-08; |Cohen's d| ≥ 0.2 before), and `≈`
+is anything below 1/160 or with p ≥ 0.01. Nearly every `≈` in the paper's
+table comes from the floor, so it is a judgment of practical equality (less
+than one agent's move per run), not a significance result (the exception is
+Phi's Economic ≈ Racial, Holm p = 0.07 and gap 0.000). The full note is
 [06](06_STATISTICAL_METHODOLOGY.md). Since 2026-12-01 both procedures use
 this standard; they differ only in the Holm family (3 or 15 pairs here,
 5 adjacent ranks in the bump charts).

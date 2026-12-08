@@ -55,8 +55,9 @@ Outputs (experiments_with_llama_cpp/cross_model/ by default):
                                 above_random.py since 2026-11-27: paired t
                                 vs each run's own initial grid, Holm over
                                 the model's scenarios, p < 0.01, AND
-                                d = (mean - c0) / sigma0 >= 0.2 against the
-                                random-placement level); vf_rank_stability
+                                a size floor: DI change >= 1/160 (one
+                                agent's move), other metrics d >= 0.2);
+                                vf_rank_stability
                                 applies the same rule, so this figure and
                                 the rank-stability notes agree.
   cross_model_metric_rankings.png  the SAME ordering test applied to the
@@ -103,10 +104,13 @@ import above_random  # noqa: E402  (the one 'above random' rule, 2026-11-27)
 # rule of 2026-11-27 (above_random.py); 'holm' is the old Rule A (test only).
 CHANCE_RULE = above_random.DEFAULT_RULE
 # One significance standard for every comparison (user decision 2026-12-01):
-# Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2, for rungs and for above random.
+# Holm-adjusted p < 0.01 AND a size floor, for rungs and for above random. The
+# size floor is one agent's move (|gap| >= 1/160) for DI since 2026-12-08 and
+# |Cohen's d| >= 0.2 for the other metrics (above_random.size_ok).
 ALPHA, MIN_D = above_random.ALPHA, above_random.MIN_D
-HOLLOW_LABEL = f"not distinguishable from the next rank (paired t, Holm p < {ALPHA}, and |d| >= {MIN_D})"
-CHANCE_LABEL = {"holm_d": "not above random (paired t vs own initial grids, Holm p < 0.01, AND |d| >= 0.2)",
+SIZE_NOTE = f"DI |gap| >= 1/160, others |d| >= {MIN_D}"
+HOLLOW_LABEL = f"not distinguishable from the next rank (paired t, Holm p < {ALPHA}, and {SIZE_NOTE})"
+CHANCE_LABEL = {"holm_d": f"not above random (paired t vs own initial grids, Holm p < {ALPHA}, AND {SIZE_NOTE})",
                 "holm": "not above its own random initial grids (paired t, Holm)"}
 
 # (run-folder key, display label, colour). Nine models since 2026-09-05; the
@@ -370,7 +374,7 @@ def fig_metrics(data, scenarios, out_path, dpi):
                  f"rank #1 = most segregated, #{len(scenarios)} = least;  "
                  f"{B('crossing')} = models disagree;  {B('blank column')} = no scenario above chance;\n"
                  f"paired t on per-run differences (runs share seeds), Holm-corrected — "
-                 f"{B('solid')} = Holm p < {ALPHA} and |Cohen's d| >= {MIN_D}",
+                 f"{B('solid')} = Holm p < {ALPHA} and {SIZE_NOTE}",
                  fontsize=11.5)
     fig.tight_layout(rect=(0, 0.075, 1, 0.92))
     fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
@@ -395,11 +399,11 @@ def chance_test(data, scenarios, metric, rule=None):
     paired t-test of each run's final value against the same run's initial
     grid (a random placement), Holm-corrected over the model's scenarios,
     p_Holm < 0.01 with the mean change in the segregating direction > 0, AND
-    Cohen's d >= 0.2, computed as between two scenarios (2026-12-01): the
-    mean change over the pooled SD of the final and initial values. The test
-    alone flags gaps of a fraction of one agent's move at n = 10,000; d alone
-    ignores run noise; together they match the paper's ordering table (Holm
-    p and |d| >= 0.2). rule="holm" (or --chance-rule holm) restores the old
+    the size floor of above_random.size_ok: for DI a mean change of at least
+    one agent's move (1/160, 2026-12-08), for the other metrics Cohen's d >=
+    0.2 (mean change over the pooled SD of the final and initial values). The
+    test alone flags gaps of a fraction of one agent's move at n = 10,000;
+    together they match the paper's ordering table. rule="holm" (or --chance-rule holm) restores the old
     test-only rule. Returns ({model: set of at-chance scenarios}, rows).
     """
     rule = rule or CHANCE_RULE
@@ -428,6 +432,7 @@ def chance_test(data, scenarios, metric, rule=None):
                    "chance": r["chance"], "chance_sd": r["chance_sd"],
                    "excess_vs_chance": r["excess_vs_chance"], "cohen_d": r["cohen_d"],
                    "passes_test": r["passes_test"], "passes_d": r["passes_d"],
+                   "passes_size": r["passes_size"],
                    "rule": rule, "above_chance": r["above_random"]}
             if not rec["above_chance"]:
                 at_chance[key].add(sc)
@@ -451,9 +456,10 @@ def rank_and_test(data, scenarios, metric):
     about (its statistic is normal by the CLT at this n) and every verdict
     was the same under either test, so the gate was dropped (2026-09-05).
     Since 2026-12-01 (user decision, one standard everywhere) a rung is
-    distinguishable only if Holm p < 0.01 AND |Cohen's d| >= 0.2, where d is
-    the mean gap over the pooled SD of the two scenarios' final values (see
-    pooled_sd). The gap bars that used to show d's size are gone.
+    distinguishable only if Holm p < 0.01 AND the size floor holds
+    (above_random.size_ok): since 2026-12-08 a DI gap of at least one agent's
+    move, 1/160; for the other metrics |Cohen's d| >= 0.2, d being the mean
+    gap over the pooled SD of the two scenarios' final values (pooled_sd). The gap bars that used to show d's size are gone.
 
     Returns (models_present, ranks, tied, rows).
     """
@@ -494,8 +500,9 @@ def rank_and_test(data, scenarios, metric):
         for k_i, (sc, pa) in enumerate(zip(pairs, adj)):
             rec = rows[-len(pairs) + k_i]
             rec["p_holm"] = float(pa)
-            # 2026-12-01 (user decision): alpha 0.01 AND |d| >= 0.2 everywhere
-            rec["distinguishable"] = bool(pa < ALPHA and abs(rec["cohen_d"]) >= MIN_D)
+            # alpha 0.01 (2026-12-01) AND the size floor: DI one agent's move (2026-12-08), else |d| >= 0.2
+            rec["distinguishable"] = bool(pa < ALPHA and above_random.size_ok(
+                metric, rec["mean_gap"], rec["cohen_d"]))
             tied[(key, sc)] = not rec["distinguishable"]
         tied[(key, ordered[-1])] = False          # nothing below the last rank
     return models_present, ranks, tied, rows
@@ -927,7 +934,7 @@ def fig_ordering(data, scenarios, metric, out_path, dpi):
     segregating under SEGREGATION_DIRECTION, so clusters and switch rate,
     where a higher value means LESS segregation, are inverted and say so in
     the caption. No gap bars since 2026-12-01: a rung is either
-    distinguishable (Holm p < 0.01 and |d| >= 0.2) or hollow.
+    distinguishable (Holm p < 0.01 and the size floor) or hollow.
     """
     models_present, ranks, tied, rows = rank_and_test(data, scenarios, metric)
     at_chance, _ = chance_test(data, scenarios, metric)
@@ -1047,7 +1054,7 @@ def main() -> int:
                          "for the production root), so the figures sit next to the runs they summarise")
     ap.add_argument("--dpi", type=int, default=300)
     ap.add_argument("--chance-rule", choices=["holm_d", "holm"], default=above_random.DEFAULT_RULE,
-                    help="above-random rule: holm_d = paired t (Holm) AND d >= 0.2 vs random "
+                    help="above-random rule: holm_d = paired t (Holm) AND the size floor (DI 1/160, others d >= 0.2) "
                          "placement (default, 2026-11-27); holm = the old test-only rule")
     ap.add_argument("--family", choices=sorted(FAMILIES), default=DEFAULT_FAMILY,
                     help="table family to compare: lp = exact logprob tables (run_*-vf-lp, "

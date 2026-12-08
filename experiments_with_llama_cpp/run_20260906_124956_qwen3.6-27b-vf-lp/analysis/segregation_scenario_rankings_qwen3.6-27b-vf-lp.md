@@ -6,7 +6,7 @@ seed, hence the same initial grid, in every scenario), and with its
 own INITIAL grids — a random allocation, i.e. chance — by the same
 paired t (final - initial). 'Excess' is the mean final - initial in
 the segregating direction.
-One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
+One standard for every comparison (2026-12-01, DI floor 2026-12-08): Holm-adjusted p < 0.01 AND a size floor, for the dissimilarity index a gap of at least one agent's move (1/160 = 0.00625), for the other metrics |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
 
 Metrics are ordered with dissimilarity first when available.
 
@@ -16,7 +16,7 @@ Metrics are ordered with dissimilarity first when available.
 |---:|---|---:|---:|---:|:---:|---:|---:|---|---:|:---:|---:|---:|
 | 1 | Political (Liberal/Conservative) | 0.3789 | 0.0911 | 10000 | < | 0.000000 | 0.262 | paired t | +0.2540 | yes | 0.000000 | 3.703 |
 | 2 | Economic (High/Low Income) | 0.3554 | 0.0888 | 10000 | ≈ | 0.197442 | 0.014 | paired t | +0.2304 | yes | 0.000000 | 3.434 |
-| 3 | Color (Red/Blue) | 0.3542 | 0.0877 | 10000 | ≈ | 0.000000 | 0.099 | paired t | +0.2292 | yes | 0.000000 | 3.455 |
+| 3 | Color (Red/Blue) | 0.3542 | 0.0877 | 10000 | < | 0.000000 | 0.099 | paired t | +0.2292 | yes | 0.000000 | 3.455 |
 | 4 | Color (Green/Yellow) | 0.3455 | 0.0860 | 10000 | < | 0.000000 | 0.568 | paired t | +0.2206 | yes | 0.000000 | 3.384 |
 | 5 | Racial (White/Black) | 0.2988 | 0.0783 | 10000 | < | 0.000000 | 2.260 | paired t | +0.1739 | yes | 0.000000 | 2.891 |
 | 6 | Ethnic (Asian/Hispanic) | 0.1564 | 0.0427 | 10000 |  |  |  |  | +0.0315 | yes | 0.000000 | 0.822 |

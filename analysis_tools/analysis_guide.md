@@ -157,7 +157,7 @@ model's newest full run under that run's `run_root`
 |---|---|
 | `cross_model_bump_all_metrics.png` | 7 bump-chart panels, one per metric |
 | `cross_model_level_all_metrics.png` | 7 level-chart panels, same grid (y inverted for clusters / switch rate) |
-| `cross_model_bump_<metric>.png` | bump chart per metric; a hollow marker means not distinguishable from the next rank (Holm p < 0.01 and |d| >= 0.2 not both met) |
+| `cross_model_bump_<metric>.png` | bump chart per metric; a hollow marker means not distinguishable from the next rank (Holm p < 0.01 and the size floor, DI gap >= 1/160 or |d| >= 0.2 for the other metrics, not both met) |
 | `cross_model_level_<metric>.png` | level chart per metric |
 | `cross_model_chance_tests.csv`, `cross_model_pairwise_tests.csv`, `cross_model_rankings.csv` | the paired t-tests behind every marker |
 | `cross_model_vf-lp_sources.csv` | which run folder each model's rows came from (added 2026-09-15; the choice is "newest of the largest", below) |
@@ -171,10 +171,12 @@ significance statement in the ranking table and the bump charts is a paired
 t-test on per-run differences (final − initial for chance, final − final
 for scenario pairs), Holm-corrected (over each model's 5 adjacent ranks; over its 6 scenarios
 for chance), with no normality gate. Since 2026-12-01 a solid marker needs
-Holm p < 0.01 AND |Cohen's d| >= 0.2, the paper table's standard; "above
-random" is `above_random.classify` (d = mean change / pooled SD of final and
-initial values). `vf_rank_stability` uses the same |d| >= 0.2 for FLOOR-TIE
-(`--tie-rule floor` restores the old 0.01 DI floor).
+Holm p < 0.01 AND a size floor (`above_random.size_ok`), the paper table's
+standard: for DI a gap of at least one agent's move, 1/160 = 0.00625
+(2026-12-08), for the other metrics |Cohen's d| >= 0.2; "above random" is
+`above_random.classify` (DI: mean change >= 1/160; others: d = mean change /
+pooled SD of final and initial values). `vf_rank_stability` uses the same
+floor for FLOOR-TIE (`--tie-rule floor` restores the old 0.01 DI floor).
 
 The comparison is built from the EXACT token-probability tables (runs with
 `llm_model` suffix `-vf-lp`, tables from

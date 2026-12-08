@@ -47,8 +47,8 @@ The "Key Results" table comparing LLM scenario orderings to empirical data must 
 
 | Symbol | Meaning | Threshold |
 |--------|---------|-----------|
-| `<` or `>` | Significantly different | p < 0.01 (Holm-corrected) AND \|Cohen's d\| ≥ 0.2 |
-| `≈` | Not statistically distinguishable | p ≥ 0.01 OR \|Cohen's d\| < 0.2 |
+| `<` or `>` | Significantly different | p < 0.01 (Holm-corrected) AND \|DI gap\| ≥ 1/160 (one agent's move) |
+| `≈` | Not distinguishable | p ≥ 0.01 OR \|DI gap\| < 1/160 |
 
 **Star notation:** A comparison is marked with a star (`<*` in LaTeX: `$<^{\star}$`) when it matches the empirical ordering. The empirical ordering is Economic < Political < Racial, so any pairwise comparison where the lower-ranked scenario (in empirical) appears on the left is starred — including transitive comparisons (e.g., Economic < Racial).
 
@@ -56,11 +56,11 @@ The "Key Results" table comparing LLM scenario orderings to empirical data must 
 - `A <* (B < C)` — A being lowest matches empirical, but B < C doesn't (e.g., Olmo: `Economic <* (Racial < Political)`)
 - `(A < B) <* C` — C being highest matches empirical, but A < B doesn't
 
-**Model sorting:** Models are sorted by: (1) decreasing pairwise matches to empirical, (2) decreasing number of significant differences, (3) alphabetically. Current order: Olmo (2/3 matches) → Deepseek, Llama, Qwen (1/3 each, 2 sig diffs) → Gemma, Hermes (0/3, 1 sig diff) → Granite, Mistral, Phi (0/3, 0 sig diffs — context-insensitive).
+**Model sorting:** Models are sorted by: (1) decreasing pairwise matches to empirical, (2) decreasing number of significant differences, (3) alphabetically. Current order: Olmo (2/3 matches) → Deepseek, Llama, Qwen (1/3 each, 2 sig diffs) → Gemma (0/3, 2 sig diffs) → Hermes (0/3, 1 sig diff) → Granite, Mistral, Phi (0/3, 0 sig diffs — context-insensitive).
 
 **Data source:** Raw data in `<run>/analysis/run_summary_by_run_all_scenarios.csv` (10,000 rows per scenario per model). The existing `cross_model_pairwise_tests.csv` only contains adjacent-rank comparisons; direct pairwise tests between all scenario pairs must be generated.
 
-**Methodology**: Paired t-test on run-by-run differences (run k shares its seed and initial grid across scenarios; Welch's unpaired test until 2026-11-27), Holm-corrected within each model (3 pairs for the paper's table; whether it should be 15, all six contexts, is an open question for the co-authors). Requires both Holm p < 0.01 AND |Cohen's d| ≥ 0.2 (small effect; d = gap / pooled run-to-run SD) to be considered significant.
+**Methodology**: Paired t-test on run-by-run differences (run k shares its seed and initial grid across scenarios; Welch's unpaired test until 2026-11-27), Holm-corrected within each model (3 pairs for the paper's table; whether it should be 15, all six contexts, is an open question for the co-authors). Requires both Holm p < 0.01 AND a DI gap of at least one agent's move, 1/160 = 0.00625 (2026-12-08; |Cohen's d| ≥ 0.2 before, d is still reported) to be considered significant.
 
 **Scripts and outputs:** `analysis_tools/ccs2026_presentation/`
 - `compute_scenario_orderings.py` — core script to compute pairwise tests and generate orderings
@@ -334,7 +334,7 @@ Changed the main body value function slides to show DeepSeek (context-sensitive)
 #### Task 11: Add statistical significance legend to Key Results slide ✓ DONE
 
 Added compact legend in `\scriptsize` below the table explaining the symbols:
-- `<` or `>`: statistically significant (p<0.01, |d| ≥ 0.2)
+- `<` or `>`: statistically significant (p<0.01, |DI gap| ≥ 1/160)
 - `≈`: not significant (p>0.10)
 - `<*`: matches empirical
 
@@ -883,9 +883,9 @@ Our research reveals the fundamental difference:
 - **Interpretation**: Matches empirical segregation indices from urban studies
 
 #### Statistical Significance
-- **Methodology**: Paired t-test on run-by-run differences (Welch's unpaired test until 2026-11-27), Holm-corrected, requiring both p < 0.01 AND |Cohen's d| ≥ 0.2
-- **3-way comparison** (Economic, Political, Racial): 6/9 models show at least one significant difference between adjacent contexts; Granite, Mistral and Phi barely move (mean DI 0.125-0.133). Mistral and Phi have no significant pair; Granite's only one is the non-adjacent Racial < Political (|d| = 0.21), which the ordering row does not show
-- **Context-sensitive models**: Olmo (2/3 empirical matches), Deepseek/Llama/Qwen (1/3 each), Gemma/Hermes (0/3 but 1 sig diff)
+- **Methodology**: Paired t-test on run-by-run differences (Welch's unpaired test until 2026-11-27), Holm-corrected, requiring both p < 0.01 AND a DI gap of at least one agent's move (1/160; |Cohen's d| ≥ 0.2 until 2026-12-08)
+- **3-way comparison** (Economic, Political, Racial): 6/9 models show at least one significant difference between adjacent contexts; Granite, Mistral and Phi barely move (mean DI 0.125-0.133). Mistral and Phi have no significant pair; Granite's only one is the non-adjacent Racial < Political (gap 0.0074, just over one agent's move), which the ordering row does not show
+- **Context-sensitive models**: Olmo (2/3 empirical matches), Deepseek/Llama/Qwen (1/3 each), Gemma (0/3, 2 sig diffs), Hermes (0/3, 1 sig diff)
 - Full pairwise test results: `analysis_tools/paper/pairwise_tests_all.csv`
 
 ## 📚 Documentation

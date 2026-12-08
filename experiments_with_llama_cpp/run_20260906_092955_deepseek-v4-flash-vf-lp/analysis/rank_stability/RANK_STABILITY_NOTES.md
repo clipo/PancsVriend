@@ -4,9 +4,9 @@
 - ruler: None
 - ruler rng_scheme: exact
 - decision metric(s): **dissimilarity_index** — only these trigger a top-up
-- ties: a pair is `≈` (FLOOR-TIE, never priced) when |Cohen's d| < 0.2 (gap / pooled SD of the two scenarios' finals; with --tie-rule floor: |gap| < 0.01 DI)
+- ties: a pair is `≈` (FLOOR-TIE, never priced) when the DI gap is below one agent's move (1/160), or for the other metrics |Cohen's d| < 0.2 (gap / pooled SD of the two scenarios' finals); with --tie-rule floor: |gap| < 0.01 DI
 - chance level on this board (20x20, 160+160; 20000 random allocations): DI 0.1254 (SD 0.033); DI not above random (no segregation): none
-- rule: above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND Cohen's d (mean change over the pooled SD of final and initial values) >= 0.2; the other metrics use the same rule with their own chance mean and SD, polarity-aware
+- rule: above random = paired t of final vs the run's own initial grid, Holm over the model's scenarios, p < 0.01, AND mean change >= one agent's move (1/160); the other metrics use the same rule with their own chance mean and SD, polarity-aware
 
 Every chain reads MOST segregated first (clusters and switch_rate are sign-corrected: fewer clusters / lower switch rate = more segregated).
 

@@ -6,7 +6,7 @@ seed, hence the same initial grid, in every scenario), and with its
 own INITIAL grids — a random allocation, i.e. chance — by the same
 paired t (final - initial). 'Excess' is the mean final - initial in
 the segregating direction.
-One standard for every comparison (2026-12-01): Holm-adjusted p < 0.01 AND |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
+One standard for every comparison (2026-12-01, DI floor 2026-12-08): Holm-adjusted p < 0.01 AND a size floor, for the dissimilarity index a gap of at least one agent's move (1/160 = 0.00625), for the other metrics |Cohen's d| >= 0.2. 'vs next' is `<` when the scenario is above the next-ranked one by that standard (Holm over the adjacent pairs; d = gap / pooled SD of the two scenarios' final values), else `≈`. 'Above random' applies it to final vs initial grids (Holm over the scenarios; d = mean change / pooled SD of final and initial values).
 
 Metrics are ordered with dissimilarity first when available.
 
