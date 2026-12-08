@@ -4,8 +4,7 @@ The note itself is `STATISTICAL_METHODOLOGY.md` at the repo root (added by
 doctor-duus in 1fe75fb, 2026-11-16); it is not copied here so there is one
 version. The code it describes is `analysis_tools/paper/compute_scenario_orderings.py`
 (the copy in `analysis_tools/ccs2026_presentation/` is byte-identical since
-2026-11-27 and runs the same paired test on the presentation's runs; its
-earlier Welch outputs are in `_welch_outputs_before_2026-11-27/` there).
+2026-11-27 and runs the same paired test on the presentation's runs).
 
 > **Status (2026-11-27).** The paper's ordering table now uses a paired t-test
 > on run-by-run differences (run k shares its seed and initial grid across
