@@ -244,6 +244,83 @@ def generate_choice_function_plot(model: str, run_dir: str, output_path: Path) -
     return True
 
 
+# Appendix grid: one row per model (the paper's model order), one column per context.
+ALL_MODELS_ORDER = ["olmo", "deepseek", "llama", "qwen3.6", "gemma", "hermes",
+                    "granite", "mistral", "phi"]
+ALL_MODELS_COLUMNS = ["Color (R/B)", "Color (G/Y)", "Racial", "Ethnic", "Economic", "Political"]
+ALL_MODELS_ROLE_SHORT = {"income_high_low": ("High inc.", "Low inc.")}
+
+
+def _role_curves(vf, scenario):
+    """(label, colour, xs, ys) per role, with the same colour/label rules as the
+    per-model plots (political swapped: red = conservative)."""
+    labels = ALL_MODELS_ROLE_SHORT.get(scenario, SCENARIO_ROLE_LABELS.get(scenario, ("Type A", "Type B")))
+    if scenario in SWAP_COLORS_SCENARIOS:
+        roles = [("blue", "#d62728", labels[0]), ("red", "#1f77b4", labels[1])]
+    else:
+        roles = [("red", "#d62728", labels[0]), ("blue", "#1f77b4", labels[1])]
+    out = []
+    for role, colour, label in roles:
+        pts = sorted((1.0 - r["ratio_float"], r["p_move_effective"]) for r in vf["ratios"].get(role, [])
+                     if r["ratio_float"] is not None and r["p_move_effective"] is not None)
+        if pts:
+            out.append((label, colour, [x for x, _ in pts], [y for _, y in pts]))
+    return out
+
+
+def generate_all_models_plot(sources: pd.DataFrame, display_names: dict, output_path: Path) -> bool:
+    """All nine models' choice functions in one grid: the paper appendix figure
+    choice_functions_all_models.pdf (rows = models, columns = contexts).
+
+    Matches the layout of the co-authors' original file exactly (it had no script
+    in the repo): a 540 x 801.36 pt page (7.5 x 11.13 in), so the figure keeps its
+    size and aspect ratio in the .tex; ticks at 0, 0.5, 1; small markers; a thin
+    grey dashed mechanical rule; legends in the top row, political listed
+    Liberal first."""
+    rows = []
+    for short in ALL_MODELS_ORDER:
+        hit = sources[sources["model"].str.split("-").str[0] == short]
+        if hit.empty:
+            print(f"  WARNING: no run for {short}; all-models grid skipped")
+            return False
+        rows.append((short, load_choice_functions(hit.iloc[0]["run_dir"], hit.iloc[0]["model"])))
+
+    with plt.rc_context({"axes.spines.top": False, "axes.spines.right": False,
+                         "xtick.labelsize": 5, "ytick.labelsize": 5,
+                         "axes.linewidth": 0.6, "xtick.major.width": 0.6,
+                         "ytick.major.width": 0.6, "xtick.major.size": 2.5,
+                         "ytick.major.size": 2.5}):
+        fig, axes = plt.subplots(len(rows), len(SCENARIO_ORDER), figsize=(7.5, 11.13),
+                                 sharex=True, sharey=True)
+        # fixed margins (not bbox_inches="tight") so the page size is exactly the original's
+        fig.subplots_adjust(left=0.095, right=0.973, top=0.973, bottom=0.054,
+                            wspace=0.13, hspace=0.08)
+        for i, (short, vfs) in enumerate(rows):
+            for j, scenario in enumerate(SCENARIO_ORDER):
+                ax = axes[i, j]
+                ax.plot([0, 0.5, 0.5, 1.0], [1, 1, 0, 0], color="grey", ls="--", lw=0.6)
+                curves = _role_curves(vfs[scenario], scenario) if scenario in vfs else []
+                if scenario in SWAP_COLORS_SCENARIOS:
+                    curves = curves[::-1]  # the original lists Liberal (blue) first
+                for label, colour, xs, ys in curves:
+                    ax.plot(xs, ys, color=colour, lw=1.0, marker="o", ms=1.5, label=label)
+                ax.set_ylim(-0.05, 1.05)
+                ax.set_xlim(-0.02, 1.02)
+                ax.set_xticks([0, 0.5, 1.0])
+                ax.set_yticks([0, 0.5, 1.0])
+                if i == 0:
+                    ax.set_title(ALL_MODELS_COLUMNS[j], fontsize=7.5, pad=9)
+                    ax.legend(loc="upper right", fontsize=4.5, frameon=False,
+                              handlelength=1.2, borderaxespad=0.2)
+                if j == 0:
+                    ax.set_ylabel(display_names.get(short, short), fontsize=6)
+        fig.supxlabel("Fraction similar neighbors", fontsize=7)
+        fig.supylabel("P(MOVE)", fontsize=7)
+        fig.savefig(output_path)
+        plt.close(fig)
+    return True
+
+
 def generate_single_scenario_plot(model: str, run_dir: str, scenario: str, output_path: Path) -> bool:
     """Generate a single-scenario choice function plot for use in slides."""
     vfs = load_choice_functions(run_dir, model)
@@ -481,6 +558,14 @@ def main():
             generated.append((row['model'], filename.replace('.png', ''), output_path))
             print(f"   Generated: {filename}")
 
+    # Appendix grid of all nine models (display names as in the all-models figure)
+    from generate_segregation_by_context_all_models import MODELS as _MODELS
+    display_names = {m.split("-")[0]: name for m, name in _MODELS}
+    all_path = output_dir / "choice_functions_all_models.pdf"
+    if generate_all_models_plot(sources, display_names, all_path):
+        generated.append(("all", "all_models", all_path))
+        print("   Generated: choice_functions_all_models.pdf")
+
     print(f"\n   Generated {len(generated)} plots in {output_dir}")
 
     if args.no:
@@ -509,6 +594,8 @@ def main():
         for model, short_name, src_path in generated:
             if short_name == "comparison":
                 dst_path = deploy_dir / "choice_function_comparison.png"
+            elif short_name == "all_models":
+                dst_path = deploy_dir / "choice_functions_all_models.pdf"
             elif short_name.endswith("_vf_political"):
                 # Single-scenario plots keep their original filename
                 dst_path = deploy_dir / f"{short_name}.png"
