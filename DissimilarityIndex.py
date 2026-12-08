@@ -37,10 +37,13 @@ N_TRACTS = 9
 # Grid sizes the tract-map figure covers by default.
 DEFAULT_SIZES = (10, 20, 30, 40, 50)
 
-# Monte Carlo draws for the random-allocation baseline. The null is sampled
-# exactly (multivariate hypergeometric on tract counts, not a shuffled grid),
-# so 5000 already puts the standard error of the mean near 5e-4 — two orders
-# below anything visible in a figure.
+# Monte Carlo draws for the random-allocation baseline: random_baseline
+# shuffles the agents over the cells DEFAULT_DRAWS times (seed DEFAULT_SEED)
+# and measures DI on each grid -- a Monte Carlo estimate, not an exact
+# calculation. At 20,000 draws the standard error of the mean is about
+# 0.0334 / sqrt(20000) = 0.00024. On the 20x20 / 160+160 board this gives
+# c0 = 0.12542, sigma0 = 0.0334, the reference of the above-random rule
+# (above_random.py).
 DEFAULT_DRAWS = 20000   # was 5000; see vf_rank_stability.metric_null
 DEFAULT_SEED = 0
 
@@ -691,7 +694,7 @@ def plot_tract_maps(sizes=DEFAULT_SIZES, out_path=None, draws=DEFAULT_DRAWS,
     fig.text(0.5, 0.945,
              f"9 tracts at every size; agent counts hold config.py's density and A:B ratio "
              f"({n_a_txt}+{n_b_txt} at {sizes[0]}x{sizes[0]}); "
-             f"random baseline from {draws} draws of the exact null",
+             f"random baseline from {draws} Monte Carlo random placements",
              ha="center", fontsize=9, color=REFERENCE_INK)
 
     if out_path is not None:
