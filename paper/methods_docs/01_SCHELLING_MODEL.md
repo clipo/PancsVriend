@@ -2,7 +2,9 @@
 
 Implementation: `base_simulation.py` (engine), `Agent.py` (mechanical agent),
 `baseline_runner.py` / `llm_runner.py` (batches), `config.py` (parameters),
-`Metrics.py` + `DissimilarityIndex.py` (metrics).
+`Metrics.py` + `DissimilarityIndex.py` (metrics). The paper's value-function
+runs used the array fast path `vf_fastpath.py`, which gives the same output
+(`tests/test_vf_fastpath.py`; `simulation_path: fast` in `config.json`).
 
 ## 1. World
 

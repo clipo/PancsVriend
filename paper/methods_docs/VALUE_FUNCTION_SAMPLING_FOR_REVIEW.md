@@ -245,7 +245,8 @@ python value_functions/sampling/build_value_function.py \
     --calibrate --precision 0.02 --max-passes 4 --plot
 ```
 
-Per-cell counts, intervals and provenance are in
-`results/value_functions/vf_<label>__<scenario>__R3_dual_count.json`
+Per-cell counts, intervals and provenance were in
+`value_functions/results/sampled/tables/vf_<label>__<scenario>__R3_dual_count.json`
 (`compositions.{red,blue}` is ground truth); every individual reply, with its
-seed and parse verdict, is in `results/value_functions/raw/*.jsonl.gz`.
+seed and parse verdict, was in `value_functions/results/sampled/raw/*.jsonl.gz`
+(store deleted 2026-09-15).

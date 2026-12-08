@@ -35,11 +35,11 @@ python run_llm_probability_simulation_analysis.py \
 One command per model (`configs/vf_run_<model>_lp.yaml`): 6 scenarios ×
 10,000 runs on the 20×20 grid, per-campaign analysis (`<run_dir>/analysis/`),
 the DI rank-stability verdict (`<run_dir>/analysis/rank_stability/`) and, as
-the final stage, the cross-model bump/level charts and test tables
+the last two stages, the cross-model bump/level charts and test tables
 (`<run root>/cross_model/cross_model_*`; for the paper's runs
 `experiments_with_llama_cpp/production_max_steps_10000_r2/cross_model/`) rebuilt from every
-model's newest full run. `cross_model_vf-lp_sources.csv` records which run
-folder supplied each model.
+model's newest full run, then the census goodness of fit (below).
+`cross_model_vf-lp_sources.csv` records which run folder supplied each model.
 
 **Validate** (server needed, pinned clock, sequential):
 
@@ -51,8 +51,11 @@ The census goodness of fit reported in the paper (also the `census_gof`
 pipeline stage; reads only stored tables, no server):
 
 ```bash
-python value_functions/comparison/census_goodness_of_fit.py
+python value_functions/comparison/census_goodness_of_fit.py \
+    --out-dir experiments_with_llama_cpp/production_max_steps_10000_r2/cross_model
 ```
+
+(without `--out-dir` it writes to `experiments_with_llama_cpp/cross_model/`).
 
 **Paper tables and figures**:
 
@@ -84,7 +87,7 @@ the sampled route (`value_functions/sampling/build_value_function.py`).
 | sequential census tables and raw replies | `value_functions/results/sampled_small/` |
 | batch-numerics probe data and plots | `value_functions/batch_numerics/results/` (tracked) |
 | date-sensitivity evidence | `value_functions/results/date_sensitivity/` |
-| production runs behind the paper (one folder per model) | `experiments_with_llama_cpp/production_max_steps_10000_r2/run_<timestamp>_<model>-vf-lp/` (gitignored) |
+| production runs behind the paper (one folder per model) | `experiments_with_llama_cpp/production_max_steps_10000_r2/run_<timestamp>_<model>-vf-lp/` (summaries, step histories, tables and plots tracked since 2026-12-08, see `README.md` there; grids and move logs gitignored) |
 | earlier 1,000-step runs (old race label) | `experiments_with_llama_cpp/run_<timestamp>_<model>-vf-lp/` (summaries tracked) |
 | frozen decision tables per run | `<run_dir>/value_functions/` (+ `TABLE_HASHES.json`) |
 | cross-model charts and test tables | `<run root>/cross_model/` (paper: `production_max_steps_10000_r2/cross_model/`; the tracked `experiments_with_llama_cpp/cross_model/` is the 1,000-step set) |
