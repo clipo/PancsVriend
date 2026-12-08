@@ -76,9 +76,11 @@ SANITY_TABLES_DIR = SANITY_DIR / TABLES_REL
 # extractions, read by build_consensus_table.py (adjudication_<label>.json).
 # Kept apart from the sanity tables: those are a uniform n=100 census, these
 # are targeted, pre-committed sample sizes on the cells that need them.
-# NOTHING WRITES IT YET: the cross-session disagreement that motivated it was
-# the chat template's date (LLAMA_CPP_SERVING_NOTES.md §6); with the clock
-# pinned every re-extraction has reproduced, so no cell has needed adjudicating.
+# No committed tool writes it. The cross-session disagreement that motivated it
+# was the chat template's date (LLAMA_CPP_SERVING_NOTES.md §6); with the clock
+# pinned every re-extraction has reproduced. One file exists, written by hand
+# on 2026-11-18 after the race-label fix: adjudication_qwen3.6-27b-chat-grammar.json
+# (one racial cell, 736/2000 sequential draws).
 ADJUDICATION_DIR = SANITY_DIR / "adjudication"
 VF_MAPPING_PLOTS_REL = "vf_mapping_plots"
 # Combined figures (all scenarios in one file: vfS_ curves, vfH_ surfaces) sit

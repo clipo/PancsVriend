@@ -51,10 +51,13 @@ mechanical decisions when the LLM fails; a failed decision is an error.
 - **run_llm_probability_simulation_analysis.py**: the orchestrated pipeline
   (vf build → contexts → scenario analysis → rank stability → cross-model
   → census goodness of fit). Its `cross_model` stage regenerates
-  `experiments_with_llama_cpp/cross_model/cross_model_{bump,level}_*.png` and
+  `<run_root>/cross_model/cross_model_{bump,level}_*.png` and
   `cross_model_*_tests.csv` from every model's newest full run, and its
   `census_gof` stage `census_goodness_of_fit.{csv,png}` in the same folder, so
-  those are never hand-run (`analysis_tools/analysis_guide.md` §7b).
+  those are never hand-run (`analysis_tools/analysis_guide.md` §7b). For the
+  paper's runs that folder is
+  `experiments_with_llama_cpp/production_max_steps_10000_r2/cross_model/`; the
+  tracked `experiments_with_llama_cpp/cross_model/` is the 1,000-step set.
 - **analysis_tools/**: `run_all_scenario_analysis.py` (per-campaign analysis,
   `analysis_guide.md`), `build_run_summary.py`, `pack_run_records.py`,
   `anova_by_metric.py`, `plot_style.py`.

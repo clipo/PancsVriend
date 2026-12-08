@@ -37,7 +37,7 @@ bit-reproducible; with four in flight the same request returns probabilities
 spread over tens of percentage points on transition cells, flash attention on
 or off, whatever shares the batch. The sampling campaigns ran four in flight,
 so their `vf_*.json` tables are batch-state averages; the exact tables in
-`../results/value_functions_logprob/` are sequential.
+`../results/llm_logprob/tables/` are sequential.
 
 Across the nine models (2026-09-06/07) the size of the artifact tracks the
 weight quantisation, not the architecture: the four Q8_0 models (phi-4,
